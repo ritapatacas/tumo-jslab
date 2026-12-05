@@ -135,6 +135,7 @@
     </div>
   </main>
 
+  <script src="../tumo-monaco.js"></script>
   <script>
     var KEY = "tumo-jslab-editor-code";
     var root = new URL("../", location.href).href;
@@ -228,7 +229,6 @@
     document.getElementById("bigger").onclick = function () { fontSize += 2; applyFontSize(); };
     applyFontSize();
 
-    var MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
 
     // Grey frame around the area that has the keyboard: the code or the game.
     function setActive(which) {
@@ -762,150 +762,9 @@
       run();
     };
 
-    // ---- Colours: turns "red" / "#3b82f6" inside quotes into a swatch with a colour picker ----
-    var pixel = document.createElement("canvas");
-    pixel.width = pixel.height = 1;
-    var pixelCtx = pixel.getContext("2d", { willReadFrequently: true });
-
-    function parseColor(text) {
-      if (/^(inherit|initial|unset|revert|currentcolor)$/i.test(text)) return null;
-      var probe = new Option().style;
-      probe.color = text;
-      if (!probe.color) return null;   // the browser says it is not a colour
-      pixelCtx.clearRect(0, 0, 1, 1);
-      pixelCtx.fillStyle = text;
-      pixelCtx.fillRect(0, 0, 1, 1);
-      var d = pixelCtx.getImageData(0, 0, 1, 1).data;
-      return { red: d[0] / 255, green: d[1] / 255, blue: d[2] / 255, alpha: d[3] / 255 };
-    }
-
-    function toHex(c) {
-      function h(v) { var x = Math.round(v * 255).toString(16); return x.length < 2 ? "0" + x : x; }
-      return "#" + h(c.red) + h(c.green) + h(c.blue) + (c.alpha < 1 ? h(c.alpha) : "");
-    }
-
-    // ---- Load Monaco (the editor used by VS Code) ----
+    // ---- Load Monaco (the editor used by VS Code): colours and autocomplete come from ../tumo-monaco.js ----
     function startEditor(monaco) {
-      // Different colours for variables, objects, properties and functions.
-      monaco.languages.setMonarchTokensProvider("javascript", {
-        keywords: ["const", "let", "var", "function", "return", "if", "else", "for", "while", "do", "break",
-                   "continue", "switch", "case", "default", "true", "false", "null", "undefined", "new",
-                   "this", "of", "in", "typeof"],
-        objects: ["Game", "Draw", "Keyboard", "Math", "console"],
-        tokenizer: {
-          root: [
-            [/\/\/.*$/, "comment"],
-            [/\/\*/, "comment", "@comment"],
-            [/"/, "string", "@dq"],
-            [/'/, "string", "@sq"],
-            [/`/, "string", "@bt"],
-            [/\d+(\.\d+)?/, "number"],
-            [/(\.)(\s*)([a-zA-Z_$][\w$]*)(?=\s*\()/, ["delimiter", "", "identifier.method"]],
-            [/(\.)(\s*)([a-zA-Z_$][\w$]*)/, ["delimiter", "", "identifier.property"]],
-            [/[a-zA-Z_$][\w$]*(?=\s*\()/, { cases: { "@keywords": "keyword", "@default": "identifier.function" } }],
-            [/[a-zA-Z_$][\w$]*/, { cases: { "@keywords": "keyword", "@objects": "identifier.object", "@default": "identifier.variable" } }],
-            [/[{}()\[\]]/, "delimiter.bracket"],
-            [/[;,.:<>=+\-*\/%!&|?]/, "delimiter"]
-          ],
-          comment: [[/[^\/*]+/, "comment"], [/\*\//, "comment", "@pop"], [/[\/*]/, "comment"]],
-          dq: [[/[^\\"]+/, "string"], [/\\./, "string"], [/"/, "string", "@pop"]],
-          sq: [[/[^\\']+/, "string"], [/\\./, "string"], [/'/, "string", "@pop"]],
-          bt: [[/[^\\`]+/, "string"], [/\\./, "string"], [/`/, "string", "@pop"]]
-        }
-      });
-
-      monaco.editor.defineTheme("tumo", {
-        base: "vs-dark",
-        inherit: true,
-        rules: [
-          { token: "comment", foreground: "6c7a99", fontStyle: "italic" },
-          { token: "string", foreground: "a5e075" },
-          { token: "number", foreground: "ff9e64" },
-          { token: "keyword", foreground: "c792ea" },
-          { token: "identifier.object", foreground: "22e4ff", fontStyle: "bold" },
-          { token: "identifier.function", foreground: "82aaff" },
-          { token: "identifier.method", foreground: "82aaff" },
-          { token: "identifier.property", foreground: "ffcb6b" },
-          { token: "identifier.variable", foreground: "f07178" },
-          { token: "delimiter", foreground: "9aa5c4" }
-        ],
-        colors: {
-          "editor.background": "#1f1f1f",
-          "editorGutter.background": "#141414",
-          "editorLineNumber.foreground": "#6b6b6b",
-          "editorLineNumber.activeForeground": "#bdbdbd",
-          "scrollbarSlider.background": "#55555580",
-          "scrollbarSlider.hoverBackground": "#777777a0",
-          "scrollbarSlider.activeBackground": "#999999b0"
-        }
-      });
-
-      // Autocomplete and hints for Game, Draw, Keyboard and the loose functions, from tumo-jslab.d.ts.
-      var js = monaco.languages.typescript.javascriptDefaults;
-      js.setCompilerOptions({ target: monaco.languages.typescript.ScriptTarget.ES2020, allowNonTsExtensions: true });
-      js.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
-      fetch(root + "tumo-jslab.d.ts")
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function (text) { js.addExtraLib(text, "file:///tumo-jslab.d.ts"); addObjectCompletions(text); })
-        .catch(function () { console.warn("Sem autocompletar: não foi possível ler o tumo-jslab.d.ts."); });
-
-      // "player." shows the properties and functions of a drawn object.
-      // The game's variables start as "let player;" and get their object later (in start()),
-      // so the editor can't know their type: we look for "player = Draw..." in the code instead.
-      function addObjectCompletions(dts) {
-        var block = (dts.match(/interface DrawObject \{([\s\S]*?)\n\}/) || [])[1];
-        if (!block) return;
-        var members = [], seen = {}, doc = "";
-        block.split("\n").forEach(function (line) {
-          var c = line.match(/\/\*\*\s*(.*?)\s*\*\//);
-          if (c) { doc = c[1]; return; }
-          var m = line.match(/^\s*(?:readonly\s+)?(\w+)(\(([^)]*)\))?\??:\s*(.+);\s*$/);
-          if (!m) return;
-          var name = m[1], isMethod = !!m[2];
-          if (seen[name]) { doc = ""; return; }
-          seen[name] = true;
-          var params = isMethod && m[3] ? m[3].split(",").map(function (p) { return p.split(":")[0].replace("?", "").trim(); }) : [];
-          members.push({
-            label: name,
-            kind: isMethod ? monaco.languages.CompletionItemKind.Method : monaco.languages.CompletionItemKind.Property,
-            detail: isMethod ? name + "(" + params.join(", ") + ")" : name + ": " + m[4],
-            documentation: doc,
-            insertText: isMethod ? name + "(" + params.map(function (p, i) { return "${" + (i + 1) + ":" + p + "}"; }).join(", ") + ")" : name,
-            insertTextRules: isMethod ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined
-          });
-          doc = "";
-        });
-        monaco.languages.registerCompletionItemProvider("javascript", {
-          triggerCharacters: ["."],
-          provideCompletionItems: function (model, position) {
-            var before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
-            var m = before.match(/([A-Za-z_$][\w$]*)\.(\w*)$/);
-            if (!m) return { suggestions: [] };
-            var name = m[1];
-            var made = new RegExp("\\b" + name + "\\s*=\\s*(Draw\\.\\w+|[\\w$]+\\.(getTouching|touching))\\s*\\(");
-            if (!made.test(model.getValue())) return { suggestions: [] };
-            var range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: position.column - m[2].length, endColumn: position.column };
-            return { suggestions: members.map(function (s) { return Object.assign({ range: range }, s); }) };
-          }
-        });
-      }
-
-      // Colour swatches next to colour strings.
-      monaco.languages.registerColorProvider("javascript", {
-        provideDocumentColors: function (model) {
-          var found = [];
-          model.findMatches("([\"'])([^\"'\\n]+)\\1", false, true, false, null, true).forEach(function (m) {
-            var color = parseColor(m.matches[2]);
-            if (!color) return;
-            var r = m.range;
-            found.push({ color: color, range: new monaco.Range(r.startLineNumber, r.startColumn + 1, r.endLineNumber, r.endColumn - 1) });
-          });
-          return found;
-        },
-        provideColorPresentations: function (model, info) {
-          return [{ label: toHex(info.color) }];
-        }
-      });
+      TumoMonaco.setup(monaco, { root: root });
 
       var saved = null;
       try { saved = localStorage.getItem(KEY); } catch (e) {}
@@ -956,24 +815,9 @@
       run();
     }
 
-    window.MonacoEnvironment = {
-      // The editor's helper scripts come from another domain, so they are loaded through a small proxy.
-      getWorkerUrl: function () {
-        var code = "self.MonacoEnvironment={baseUrl:'" + MONACO + "/'};importScripts('" + MONACO + "/vs/base/worker/workerMain.js');";
-        return "data:text/javascript;charset=utf-8," + encodeURIComponent(code);
-      }
-    };
-
-    var loader = document.createElement("script");
-    loader.src = MONACO + "/vs/loader.js";
-    loader.onload = function () {
-      require.config({ paths: { vs: MONACO + "/vs" } });
-      require(["vs/editor/editor.main"], function () { startEditor(window.monaco); });
-    };
-    loader.onerror = function () {
+    TumoMonaco.load(startEditor, function () {
       document.getElementById("loading").textContent = "Não foi possível carregar o editor. Verifica a ligação à internet e recarrega a página.";
-    };
-    document.head.appendChild(loader);
+    });
   </script>
 </body>
 </html>

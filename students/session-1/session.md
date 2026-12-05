@@ -49,6 +49,8 @@ O canto de cima à esquerda é `(0, 0)`. Para a direita, o `x` aumenta. Para **b
 
 Muda a [cor e o tamanho](guide.md#desenhar) do player. Depois põe-no num canto, com `x` e `y`.
 
+Experimenta outras zonas do jogo: em cima ao meio, em baixo à direita... Ou deixa o jogo escolher, com `position: "random"`: corre outra vez e o player aparece noutro sítio.
+
 <div class="note">
 
 O ecrã é uma grelha de **pixels**. A posição de cada coisa é um par `(x, y)`:
@@ -58,6 +60,13 @@ O ecrã é uma grelha de **pixels**. A posição de cada coisa é um par `(x, y)
 
 ```js
 Draw.square({ x: 40, y: 300, size: 24, color: "white" })
+```
+
+Em vez de `x` e `y`, podes usar `position`:
+
+```js
+Draw.square({ position: "random", color: "white" })   // anywhere in the game
+Draw.square({ position: "center", color: "white" })   // in the middle
 ```
 
 </div>
@@ -86,7 +95,11 @@ let speed = 4;
 
 <div class="step" data-terms="funcao variavel">
 
-Dá ao player a tua [função](guide.md#a-tua-própria-função) `move(xSpeed, ySpeed)`: muda o `x` do player em `xSpeed` e o `y` em `ySpeed`.
+Antes de escrever código, pensa (vamos fazê-lo juntos): o que tem de acontecer para o player se mexer? O que muda quando ele vai para a **direita**? E para a **esquerda**, para **cima** e para **baixo**?
+
+Escreve uma [função](guide.md#a-tua-própria-função) para que o player saiba mover-se! `player.move()`
+
+A função recebe `xSpeed` e `ySpeed`: muda o `x` do player em `xSpeed` e o `y` em `ySpeed`.
 
 Depois preenche as [teclas](guide.md#teclas): cada seta chama `player.move`, na sua direção, com a tua `speed`.
 
@@ -100,10 +113,10 @@ Lá dentro, o novo `x` é o `x` de agora mais `xSpeed`. O mesmo para o `y` com `
 
 Para a esquerda ou para cima, usa um número **negativo**.
 
-Em cada seta, chama a função, por exemplo para a direita:
+Em cada seta, chama a função com quanto o player anda em `x` e em `y`:
 
 ```js
-player.move(speed, 0)
+player.move(x, y)
 ```
 
 </div>
@@ -112,13 +125,17 @@ player.move(speed, 0)
 
 ### 4. Uma moeda
 
-<div class="step" data-terms="variavel">
+<div class="step" data-terms="objeto variavel">
 
-Cria uma [moeda](guide.md#desenhar): um círculo amarelo num sítio qualquer do ecrã, numa variável `coin`, ao lado de `player`.
+Cria uma [moeda](guide.md#desenhar): um círculo amarelo num sítio qualquer do ecrã.
+
+A moeda é um **objeto** do jogo, como o player. Cria-se com uma função do `Draw`, o `Draw.circle()`, e quando a crias passas-lhe algumas **propriedades** entre `{ }`: o tamanho, a cor, a posição... Guarda-a numa variável `coin`, ao lado de `player`, para depois lhe poderes mexer.
 
 <div class="note">
 
 Declara `coin` no topo, ao lado de `player`, e cria-a em `start()`.
+
+Cada propriedade é um **nome**, dois pontos e o seu **valor**, separadas por vírgulas:
 
 ```js
 Draw.circle({
@@ -130,6 +147,17 @@ Draw.circle({
 
 `position: "random"` põe-na num sítio ao acaso.
 
+Com o `Draw` também podes criar outras formas:
+
+- `Draw.square()`: um quadrado
+- `Draw.rectangle()`: um retângulo
+- `Draw.circle()`: um círculo
+- `Draw.triangle()`: um triângulo
+- `Draw.image()`: uma imagem
+- `Draw.text()`: um texto
+
+Vê as opções de cada uma em [Draw](../reference/draw.md).
+
 </div>
 
 </div>
@@ -138,24 +166,74 @@ Draw.circle({
 
 <div class="step" data-terms="se funcao">
 
+Um [**`if`**](guide.md#se) (**se**) faz sempre uma **pergunta de sim ou não**. Se a resposta for **sim** (`true`), corre o código entre `{ }`. Se for **não** (`false`), salta-o.
+
+> O player está a tocar na moeda? **Sim** → soma um ponto. **Não** → não faz nada.
+
 Cria uma função `catchCoin()`: [**se**](guide.md#se) o player tocar na moeda, soma 1 [ponto](guide.md#pontos) e muda a moeda de sítio. Chama-a dentro do `run()` ([uma função para cada regra](guide.md#uma-função-para-cada-regra)).
 
 <div class="note">
 
-Dentro da função:
+Entre `( )` vai a pergunta, que responde `true` (sim) ou `false` (não). Entre `{ }` vai o que acontece quando a resposta é sim. Por exemplo, com um barco e um iceberg:
 
 ```js
-if (player.isTouching(coin)) {
-  // +1 point
-  // move the coin
+if (ship.isTouching(iceberg)) {   // did the ship touch the iceberg?
+  Game.stopGame();                // yes: the game stops
 }
 ```
 
-O `run()` corre 60 vezes por segundo, por isso o `if` é testado sempre. Para mudar a moeda de sítio, usa `getNewPosition()`.
+Agora faz o mesmo com o player e a moeda.
+
+O `run()` corre 60 vezes por segundo, por isso a pergunta é feita sempre, 60 vezes por segundo. Para mudar a moeda de sítio, usa `getNewPosition()`.
 
 </div>
 
 </div>
+
+## Os conceitos essenciais
+
+### Variáveis
+
+Uma **caixa com um nome**, onde podemos guardar o que quisermos: números, texto, objetos e até funções. Cria-se uma vez com `let`; depois muda-se com `=`.
+
+```js
+let temperature = 4;    // a box called temperature, with 4 inside
+temperature = -2;       // now it has -2
+```
+
+### Objetos
+
+Um objeto também fica guardado numa variável, e lá dentro pode guardar **inúmeras variáveis**, as suas **propriedades**. É como um **baú do Minecraft**: uma caixa só, cheia de coisas, cada uma no seu sítio.
+
+```js
+iceberg = Draw.triangle({ color: "white" });
+iceberg.color = "lightblue";   // take one thing out of the chest and change it
+```
+
+### Funções
+
+As funções também as guardamos em variáveis. Há dois momentos diferentes:
+
+- **Declarar**: escrever o que a função faz e dar-lhe um nome. Ainda **não corre**: é como escrever uma receita.
+- **Chamar**: pô-la a correr, com `( )`. É cozinhar a receita, e podes fazê-lo as vezes que quiseres.
+
+```js
+let hello = function () {    // declare
+  console.log("Olá!");
+};
+
+hello();                      // call
+```
+
+### Condições (`if`)
+
+Com um `if` controlamos a forma como o código corre: o que queremos que aconteça **depois** de algo ter acontecido. É sempre uma pergunta de **sim ou não**.
+
+```js
+if (ship.isTouching(iceberg)) {   // did the ship touch the iceberg?
+  Game.stopGame();                // yes: the game stops
+}
+```
 
 ## Estás preso?
 
@@ -190,9 +268,15 @@ O `run()` corre 60 vezes por segundo, por isso o `if` é testado sempre. Para mu
 
 </div>
 
+<div class="term" data-term="objeto">
+
+**Objeto**: uma coisa do jogo, como o `player` ou a `coin`. Cria-se com uma função do `Draw` e tem **propriedades** (`x`, `y`, `color`...) que podes ler e mudar com um ponto: `coin.color`.
+
+</div>
+
 <div class="term" data-term="se">
 
-**Se** (`if`): o código entre `{ }` só corre se o que está entre `( )` for verdade.
+**Se** (`if`): uma pergunta de **sim ou não**, entre `( )`. Se a resposta for sim (`true`), o código entre `{ }` corre; se for não (`false`), não corre.
 
 </div>
 

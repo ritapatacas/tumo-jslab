@@ -2,6 +2,20 @@
 
 Em três sessões vais construir um jogo teu, de raiz. Não precisas de saber nada de programação: vamos aprender tudo pelo caminho.
 
+<div class="panel">
+
+### Links
+
+- [**Editor online**](../editor/index.html): onde escreves e corres o teu jogo.
+- [**Criar conta no GitHub**](https://github.com/signup): o site onde se guarda código (para o StackBlitz e o Codespaces).
+
+### Lembra-te
+
+- O teu código fica guardado no ficheiro **`game.js`**.
+- **No fim de cada sessão**, faz upload do `game.js` para o **Google Drive**.
+
+</div>
+
 
 
 
@@ -27,9 +41,10 @@ Para chegarmos ao nosso objetivo final temos apenas três sessões, em cada uma 
 4. O código fica guardado neste browser. Carrega em **Guardar** para o guardares também no teu computador: no Chrome e no Edge, escolhes uma pasta uma vez e, a partir daí, o editor também guarda sozinho lá de 10 em 10 minutos. Na próxima sessão podes estar noutro computador: no fim de cada sessão, põe o teu `game.js` no **Google Drive** ou no **Classroom**, e na sessão seguinte descarrega-o e abre-o no editor com **Abrir**.
 
 
-## Editores alternativos
+<details>
+<summary>Editores alternativos</summary>
 
-### 1. StackBlitz
+#### 1. StackBlitz
 
 Um editor que corre todo no browser: não precisas de instalar nada. O código fica à esquerda e o jogo à direita.
 
@@ -40,7 +55,7 @@ Um editor que corre todo no browser: não precisas de instalar nada. O código f
 > Se ficar parado em "Cloning repo from GitHub", recarrega a página.
 
 
-### 2. Codespaces
+#### 2. Codespaces
 
 Este é um editor do **GitHub?** - um site onde se guarda código. Cada projeto é um **repositório**: uma pasta online, com o histórico de todas as alterações. 
 
@@ -54,182 +69,26 @@ O Codespaces liga-se ao teu repositório.
 
 > Na próxima sessão, em qualquer computador, entra em <https://github.com/codespaces> e abre o codespace do teu repositório.
 
+</details>
+
+
+## Hello World!
+
+A primeira coisa que se faz numa linguagem nova: pôr o computador a dizer olá. Carrega em **▶** e vê a mensagem na **consola**, à direita. Depois muda o texto entre aspas e corre outra vez.
+
+<div class="mini">
+
+```js
+console.log("Hello World!");
+```
+
+</div>
+
+`console.log(...)` escreve na consola o que estiver dentro dos parênteses. Vais usá-lo muitas vezes para ver o que o teu código está a fazer.
+
 ## O código de início
 
-Já tens um jogo com um quadrado azul no meio do ecrã. O código vai por esta ordem. Variáveis, objetos e funções estão explicados com mais pormenor em [JavaScript](reference/documentation.md#javascript), na documentação.
-
-> [!NOTE]
-> Ignora a primeira linha do ficheiro, `/// <reference ...>`: só ajuda o editor a sugerir funções.
-
-### Criar o jogo
-
-<div class="pair" data-terms="funcao">
-
-Cria o ecrã onde o jogo aparece.
-
-```js
-Game.createGame();
-```
-
-<div class="note">
-
-`Game` é a **caixa de ferramentas** do jogo: é aqui que vais encontrar o que precisas para a lógica do jogo (pontos, começar, regras...). Para usar uma, escreve `Game.` e o nome.
-
-`createGame()` cria o **ecrã** onde tudo aparece.
-
-</div>
-
-</div>
-
-### 1. Variáveis
-
-<div class="pair" data-terms="variavel">
-
-Uma caixa, ainda vazia, onde vamos guardar o player.
-
-```js
-let player;
-```
-
-<div class="note">
-
-Uma **caixa** para o player. Está vazia: o `start()` enche-a.
-
-Para dar um valor a uma variável, usa `=`. O `let` só se escreve da primeira vez:
-
-```js
-let speed = 4;        // a box called speed, with 4 inside
-speed = 8;            // now it has 8
-```
-
-Para **aumentar** ou **diminuir** o valor, usa o valor de agora:
-
-```js
-speed = speed + 1;    // one more: 9
-speed = speed - 2;    // two less: 7
-```
-
-</div>
-
-</div>
-
-### 2. Objetos
-
-<div class="pair" data-terms="objeto">
-
-Cria o player: um quadrado azul, no meio do ecrã.
-
-```js
-Draw.square({
-  position: "center",
-  color: "blue"
-})
-```
-
-<div class="note">
-
-Um **quadrado** azul, no centro. É assim que se cria o `player`: cada linha entre `{ }` é um detalhe do objeto.
-
-Um objeto guarda várias coisas lá dentro, as **propriedades**. Chegas a elas com um **ponto** (`.`):
-
-```js
-player.x            // the player's x
-player.color = "red";
-```
-
-As propriedades são como **variáveis**: guardam um valor. E como uma variável pode guardar uma função, algumas propriedades **são funções**. Essas corres com `( )`:
-
-```js
-player.getNewPosition();
-```
-
-</div>
-
-</div>
-
-### 3. Funções
-
-<div class="pair" data-terms="funcao objeto">
-
-O `start()` cria as coisas do jogo, no início.
-
-```js
-let start = function () {
-  player = Draw.square({
-    position: "center",
-    color: "blue"
-  });
-};
-```
-
-<div class="note">
-
-**`start()`** cria as tuas coisas, no início.
-
-**Declarar** uma função é escrevê-la e dar-lhe um nome. Ainda **não corre**: só dizes o que ela faz.
-
-</div>
-
-</div>
-
-<div class="pair" data-terms="funcao">
-
-O `run()` tem as regras do jogo e corre 60 vezes por segundo.
-
-```js
-let run = function () {
-  // rules go here
-};
-```
-
-<div class="note">
-
-**`run()`** corre **60 vezes por segundo**. É aqui que ficam as regras. Está vazio.
-
-</div>
-
-</div>
-
-### 4. Correr funções
-
-<div class="pair" data-terms="funcao">
-
-As teclas: enquanto uma seta está carregada, corre a sua função.
-
-```js
-Keyboard.onHold({
-  left: function () {
-  },
-  right: function () {
-  }
-});
-```
-
-<div class="note">
-
-Enquanto uma tecla está carregada, corre a sua função. Estão vazias: **a tua primeira missão** é pôr o quadrado a mexer.
-
-</div>
-
-</div>
-
-<div class="pair" data-terms="funcao">
-
-Põe o jogo a correr: o `start()` uma vez e o `run()` sem parar.
-
-```js
-Game.startGame(start);
-Game.onUpdate(run);
-```
-
-<div class="note">
-
-**Chamar** uma função é fazê-la **correr**. Sem estas duas linhas, **nada acontece**.
-
-</div>
-
-</div>
-
+Já tens um jogo com um quadrado azul no meio do ecrã. Em [O código de início](starter-code.md) vês o código dele, parte a parte, e podes mudá-lo e corrê-lo ali mesmo: por baixo de cada bloco tens uma consola e o jogo.
 
 <div class="glossary">
 
@@ -247,17 +106,10 @@ Game.onUpdate(run);
 
 </div>
 
-<div class="term" data-term="objeto">
-
-**Objeto**: uma coisa do jogo (como o `player`). Tem campos que podes ler e mudar, como `x`, `y` e `color`. Ao criá-lo, dás-lhe os valores iniciais com **opções**, entre `{ }` e separadas por vírgulas: `color: "blue"`.
-
 </div>
-
-</div>
-
 
 <div class="next right">
 
-[Sessão 1 →](session-1/session.md)
+[O código de início →](starter-code.md)
 
 </div>
