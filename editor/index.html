@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JS:editor</title>
+  <link rel="icon" type="image/svg+xml" href="../img/icons/favicon.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/silkscreen/400.css">
+  <style>
+    /* Same colours as the color object in the game files. */
+    :root {
+      --blue: #3b82f6; --red: #ef4444; --yellow: #ffd60a; --white: #ffffff; --dark: #000000;
+      --panel: #141414;    /* top bar and line numbers */
+      --editor: #1f1f1f;   /* code background */
+      --frame: var(--yellow);   /* frame around the selected area */
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--panel); color: var(--white); font-family: system-ui, sans-serif; }
+    header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 52px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid #333; }
+    header h1 { display: flex; align-items: center; gap: 6px; margin: 0 12px 0 0; color: var(--yellow); }
+    header button .label { display: none; }   /* the text shows as a tooltip (title) instead */
+    header button svg { flex: none; }
+    header button { display: inline-flex; align-items: center; justify-content: center; height: 34px; min-width: 38px; padding: 0 10px; }
+    button, select { font: inherit; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--blue); color: var(--white); cursor: pointer; }
+    button:hover, select:hover { filter: brightness(1.15); }
+    select option { background: var(--dark); color: var(--white); }
+    #run { background: var(--red); font-weight: 700; }
+    #reset { background: #4a4a4a; }
+    #help { background: var(--yellow); color: var(--dark); font-weight: 700; }
+    #leaveWarn, #live { background: #4a4a4a; font-size: 0.8rem; height: 34px; }
+    #leaveWarn.on { background: var(--blue); }
+    #live.on { background: var(--yellow); color: var(--dark); }
+    #leaveWarn:not(.on) svg { opacity: 0.6; }
+    #live:not(.on) { color: #9a9a9a; }
+    #fontSize { margin-left: auto; }
+    #fontSize button { background: #4a4a4a; vertical-align: middle; }
+    #status { align-self: flex-end; padding-bottom: 14px; text-transform: uppercase; font: 12px/1 "Silkscreen", ui-monospace, Menlo, Consolas, monospace; color: #8a8a8a; }
+    main { flex: 1; display: flex; min-height: 0; }
+    #splitter { flex: none; width: 6px; cursor: col-resize; background: #262626; touch-action: none; }
+    #splitter:hover, #splitter.dragging { background: var(--yellow); }
+    #left, #right { position: relative; min-width: 0; }
+    #left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    #editor { position: relative; flex: 1; min-height: 0; background: var(--editor); }
+    #right { flex: 1.2; display: flex; flex-direction: column; background: var(--dark); }
+    /* Grey frame drawn on top, so nothing changes size when it appears. */
+    #left::after, #right::after { content: ""; position: absolute; inset: 0; border: 2px solid transparent; pointer-events: none; z-index: 5; }
+    #left.active::after, #right.active::after { border-color: var(--frame); }
+    /* Monaco has no side padding for the code, so the last 14px of the dark line-number bar are painted with the code colour. */
+    #editor .monaco-editor .margin::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 14px; background: var(--editor); pointer-events: none; }
+    /* Scrollbars: darker grey track. */
+    #editor .monaco-editor .scrollbar { background: var(--panel); }
+    #logs { scrollbar-color: #555 var(--panel); }
+    #versions { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center; padding: 16px; }
+    #versions.open { display: flex; }
+    #versions .box { width: 100%; max-width: 420px; background: var(--panel); border: 2px solid var(--yellow); border-radius: 10px; padding: 20px 24px; }
+    #versions h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--yellow); }
+    #versions p { margin: 0 0 14px; opacity: 0.75; font-size: 0.95rem; }
+    #versions .hint { margin: 14px 0 0; font-size: 0.8rem; opacity: 0.5; }
+    #versions button { display: block; width: 100%; margin-bottom: 8px; padding: 10px 14px; text-align: left; background: #262626; }
+    #versions button:hover { background: var(--blue); filter: none; }
+    #versions button strong { display: block; }
+    #versions button span { font-size: 0.85rem; opacity: 0.75; }
+    #versions button[hidden] { display: none; }
+    #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; color: var(--white); opacity: 0.6; }
+    #game { flex: 1; width: 100%; border: 0; min-height: 0; }
+    #console { flex: none; display: flex; flex-direction: column; background: var(--panel); border-top: 1px solid #333; }
+    #consoleBar { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 0.8rem; color: var(--white); cursor: pointer; user-select: none; }
+    #consoleBar:hover #consoleTitle { opacity: 1; }
+    #consoleTitle { opacity: 0.7; flex: 1; }
+    #consoleResize { display: none; height: 6px; cursor: ns-resize; background: #262626; touch-action: none; }
+    #consoleResize:hover, #consoleResize.dragging { background: var(--yellow); }
+    #console.open #consoleResize { display: block; }
+    #clearLogs { display: none; }
+    #console.open #clearLogs { display: block; }
+    #consoleBar button { padding: 2px 8px; font-size: 0.75rem; background: transparent; border: 1px solid var(--white); }
+    #logs { display: none; height: 170px; overflow: auto; padding: 0 12px 8px; font: var(--codeSize, 13px)/1.5 ui-monospace, Menlo, Consolas, monospace; }
+    #console.open #logs { display: block; }
+    #logs .line { white-space: pre-wrap; word-break: break-word; padding: 3px 0; border-bottom: 1px solid #262626; }
+    #logs .arg + .arg { margin-left: 0.6em; }
+    #logs .k { color: #ffcb6b; }
+    #logs .s { color: #a5e075; }
+    #logs .n { color: #ff9e64; }
+    #logs .w { color: #c792ea; }
+    #logs .f { color: #82aaff; }
+    #logs .p { color: #f07178; }
+    #logs .c { color: #6c7a99; font-style: italic; }
+    #logs .warn { color: var(--yellow); }
+    #logs .error { color: var(--red); }
+    #errors { display: none; margin: 0; padding: 10px 12px; background: var(--red); color: var(--white); font: 13px ui-monospace, monospace; white-space: pre-wrap; }
+    @media (max-width: 800px) { main { flex-direction: column; } #splitter { display: none; } #left, #right { flex: 1 1 0 !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 title="JavaScript: do Zero ao Jogo" aria-label="JavaScript: do Zero ao Jogo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 12" width="45" height="30" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 11" width="24" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M6 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM6 9h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg></h1>
+    <span id="status"></span>
+    <span id="fontSize"><button id="smaller" title="Texto mais pequeno" aria-label="Texto mais pequeno"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 7h1v1h-1zM8 8h1v1h-1z"/></svg></button> <button id="bigger" title="Texto maior" aria-label="Texto maior"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 7h1v1h-1zM8 8h1v1h-1z"/></svg></button></span>
+    <button id="leaveWarn" aria-label="Aviso ao sair sem guardar"></button>
+    <button id="reset" aria-label="Recomeçar"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 9" width="20" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1z"/></svg><span class="label">Recomeçar</span></button>
+    <button id="open" aria-label="Abrir"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 8" width="20" height="16" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1z"/></svg><span class="label">Abrir · Ctrl+O</span></button>
+    <input id="openFile" type="file" accept=".js,text/javascript,text/plain" hidden>
+    <button id="download" aria-label="Guardar"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 11" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM9 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1z"/></svg><span class="label">Guardar · Ctrl+S</span></button>
+    <button id="run" aria-label="Correr"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7" width="14" height="14" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM2 6h1v1h-1z"/></svg><span class="label">Correr · Ctrl+R</span></button>
+    <button id="live" aria-label="Live: correr sozinho depois de cada alteração"></button>
+    <button id="help" aria-label="Ajuda"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1z"/></svg><span class="label">Ajuda</span></button>
+  </header>
+  <div id="versions" role="dialog" aria-modal="true" aria-labelledby="versionsTitle">
+    <div class="box">
+      <h2 id="versionsTitle">Versões do jogo</h2>
+      <p>Escolhe uma versão para a ver no editor. Isto substitui o código que tens agora.</p>
+      <button data-version="start"><strong>Ponto de partida</strong><span>Só o player azul</span></button>
+      <button data-version="1_sessions/session-1" class="wl" hidden><strong>Fim da sessão 1</strong><span>O player anda e apanha moedas</span></button>
+      <button data-version="1_sessions/session-2" class="wl" hidden><strong>Fim da sessão 2</strong><span>Inimigo, o player não sai do ecrã, game over e recomeçar</span></button>
+      <button data-version="1_sessions/session-3" class="wl" hidden><strong>Fim da sessão 3</strong><span>Várias moedas, vidas e imagem no player</span></button>
+      <button data-version="2_extras" class="wl" hidden><strong>Extras</strong><span>Extras para escolher: ressalto automático, supermoeda, fundo...</span></button>
+      <button data-version="3_sprites" class="wl" hidden><strong>Sprites</strong><span>Imagens e animação no player e no inimigo</span></button>
+      <button data-version="4_2p-1x1" class="wl" hidden><strong>Apanhada para 2</strong><span>Um jogador é o inimigo e ganha pontos a apanhar o outro</span></button>
+      <button data-version="5_2p-2x1" class="wl" hidden><strong>Extras para 2</strong><span>Dois jogadores: setas contra W A S D</span></button>
+      <p class="hint">Esc para fechar</p>
+    </div>
+  </div>
+  <main>
+    <div id="left">
+      <div id="editor"><div id="loading">A carregar o editor…</div></div>
+      <div id="console">
+        <div id="consoleResize" title="Arrasta para mudar o tamanho"></div>
+        <div id="consoleBar"><span id="consoleTitle" title="Ctrl+J">▲ Consola</span><button id="clearLogs">Limpar</button></div>
+        <div id="logs"></div>
+      </div>
+    </div>
+    <div id="splitter" title="Arrasta para mudar o tamanho"></div>
+    <div id="right">
+      <iframe id="game" title="O teu jogo"></iframe>
+      <pre id="errors"></pre>
+    </div>
+  </main>
+
+  <script>
+    var KEY = "tumo-jslab-editor-code";
+    var root = new URL("../", location.href).href;
+
+    // Tooltips: each top-bar button shows its text when you hover it.
+    document.querySelectorAll("header button").forEach(function (b) {
+      var label = b.querySelector(".label");
+      if (label && !b.title) b.title = label.textContent;
+    });   // site root: tumo-jslab.js and img/ live here
+    var editor = null;   // the Monaco editor, set when it has loaded
+    var frame = document.getElementById("game");
+    var errors = document.getElementById("errors");
+    var statusEl = document.getElementById("status");
+
+    var STARTER = [
+      "/*  =========================================================================",
+      "                              JS: DO ZERO AO JOGO!",
+      "    =========================================================================",
+      "",
+      "     1. Muda alguma coisa e corre o jogo:",
+      "          no editor, carrega em ▶ Correr (ou Ctrl + R);",
+      "          no VS Code, grava (Ctrl + S) e vê o browser.",
+      "     2. Deu erro? Lê a mensagem vermelha: diz-te a linha.",
+      "     3. Estás preso? Abre o guia (botão Ajuda, em cima).",
+      "",
+      "     Este ficheiro tem 3 partes:",
+      "       DECLARE VARIABLES   as caixas onde guardas as coisas",
+      "       DECLARE FUNCTIONS   o que o teu jogo faz (aqui ainda NÃO corre)",
+      "       CALL FUNCTIONS      põe tudo a correr",
+      "",
+      "     Primeira missão: põe o quadrado azul a mexer com as setas!",
+      "",
+      "    =====================================================================  */",
+      "",
+      "Game.createGame();   // creates the game: the screen where everything shows up",
+      "",
+      "",
+      "/*  ------------------------  DECLARE VARIABLES  ------------------------  */",
+      "",
+      "let player;   // our main object, created in start()",
+      "",
+      "",
+      "",
+      "/*  ------------------------  DECLARE FUNCTIONS  ------------------------  */",
+      "",
+      "// Declare: give a function a name and write what it does. It does NOT run yet.",
+      "",
+      "let start = function () {   // puts the game at the beginning: creates the objects",
+      "  player = Draw.square({ position: \"center\", color: \"blue\" });   // creates the player: a blue square, in the centre",
+      "",
+      "};",
+      "",
+      "let run = function () {     // runs 60 times per second, while the game is on",
+      "  // check here what is happening: touched a coin? lost?",
+      "",
+      "};",
+      "",
+      "",
+      "",
+      "/*  -------------------------  CALL FUNCTIONS  --------------------------  */",
+      "",
+      "// Call: make the functions run. Without these lines, nothing happens.",
+      "",
+      "Keyboard.onHold({   // while a key is held down, runs its function",
+      "  left: function () {",
+      "    // make the player move with the arrow keys",
+      "",
+      "  },",
+      "  right: function () {",
+      "",
+      "  }",
+      "});",
+      "",
+      "Game.startGame(start);   // starts the game: runs start() and turns the game on",
+      "Game.onUpdate(run);      // runs run() 60 times per second",
+      ""
+    ].join("\n");
+
+    // Text size of the code and the console (A− and A+ buttons). Remembered in this browser.
+    var FONT_KEY = "tumo-jslab-editor-font";
+    var fontSize = 14;
+    try { fontSize = parseInt(localStorage.getItem(FONT_KEY), 10) || 14; } catch (e) {}
+
+    function applyFontSize() {
+      fontSize = Math.max(10, Math.min(32, fontSize));
+      document.documentElement.style.setProperty("--codeSize", fontSize + "px");
+      if (editor) editor.updateOptions({ fontSize: fontSize });
+      try { localStorage.setItem(FONT_KEY, fontSize); } catch (e) {}
+    }
+    document.getElementById("smaller").onclick = function () { fontSize -= 2; applyFontSize(); };
+    document.getElementById("bigger").onclick = function () { fontSize += 2; applyFontSize(); };
+    applyFontSize();
+
+    var MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
+
+    // Grey frame around the area that has the keyboard: the code or the game.
+    function setActive(which) {
+      document.getElementById("left").classList.toggle("active", which === "editor");
+      document.getElementById("right").classList.toggle("active", which === "game");
+    }
+    // Clicking inside the game iframe moves focus to it, and the page window loses it.
+    window.addEventListener("blur", function () {
+      if (document.activeElement === frame) setActive("game");
+    });
+    window.addEventListener("focus", function () {
+      if (document.activeElement !== frame && !(editor && editor.hasTextFocus())) setActive(null);
+    });
+
+    // ---- Console: shows what the game writes with console.log ----
+    var logsBox = document.getElementById("logs");
+
+    function span(cls, text) {
+      var el = document.createElement("span");
+      if (cls) el.className = cls;
+      el.textContent = text;
+      return el;
+    }
+
+    // What each function of the library does, shown when you print it (console.log(Game.getObjects)).
+    // The key is the path the game sends: "Game.getObjects", "Draw.square"...
+    var FUNCTION_INFO = {
+      "Game.createGame": "cria o ecrã do jogo",
+      "Game.startGame": "corre o teu start() e começa o jogo: Game.startGame(start)",
+      "Game.stopGame": "pára o jogo",
+      "Game.clear": "apaga tudo, para recomeçar",
+      "Game.isRunning": "true se o jogo está a correr",
+      "Game.onUpdate": "corre a função 60 vezes por segundo: Game.onUpdate(run)",
+      "Game.checkCollision": "true se a e b se tocam",
+      "Game.isObjectNear": "true se a e b estão perto (por omissão, 80 pixels)",
+      "Game.randomPosition": "põe um objeto num sítio qualquer",
+      "Game.getObjects": "uma lista com todos os objetos do jogo (ou só os que têm esse nome)",
+      "Game.createBackground": "põe um fundo: \"stars\", \"sky\", uma cor ou uma imagem",
+      "Game.score.set": "define os pontos",
+      "Game.score.add": "soma pontos",
+      "Game.score.get": "dá os pontos",
+      "Game.lives.set": "define as vidas",
+      "Game.lives.get": "dá as vidas",
+      "Game.delay.add": "corre uma função daqui a ms milissegundos",
+      "Game.delay.cancel": "cancela a função agendada",
+      "Draw.square": "cria um quadrado",
+      "Draw.rectangle": "cria um retângulo",
+      "Draw.circle": "cria um círculo",
+      "Draw.triangle": "cria um triângulo",
+      "Draw.image": "cria uma imagem",
+      "Draw.text": "cria texto",
+      "Keyboard.onHold": "corre a função enquanto a tecla está carregada",
+      "Keyboard.onDown": "corre a função quando carregas na tecla",
+      "Keyboard.onUp": "corre a função quando largas a tecla",
+      "Keyboard.isPressed": "true se a tecla está carregada agora",
+      "random": "número decimal ao acaso, de min até (sem chegar a) max",
+      "loop": "corre a função várias vezes: loop(5, function () { ... })",
+      "luck": "true ou false ao acaso, como atirar uma moeda ao ar",
+      "randomNum": "número inteiro ao acaso, de min a max (os dois incluídos)",
+      "showMessage": "mostra uma mensagem grande",
+      "hideMessage": "esconde a mensagem"
+    };
+
+    // Draws a value (sent by the game) with colours and line breaks.
+    function renderValue(box, d, indent, top) {
+      var pad = new Array(indent + 1).join("  ");
+      if (d.s !== undefined) { box.appendChild(span(top ? "" : "s", top ? d.s : JSON.stringify(d.s))); }
+      else if (d.n !== undefined) { box.appendChild(span("n", d.n)); }
+      else if (d.w !== undefined) { box.appendChild(span("w", d.w)); }
+      else if (d.f !== undefined) {
+        box.appendChild(span("f", "ƒ " + d.f + "("));
+        box.appendChild(span("p", d.p));
+        box.appendChild(span("f", ")"));
+        if (d.d && FUNCTION_INFO[d.d]) box.appendChild(span("c", "  " + FUNCTION_INFO[d.d]));
+      }
+      else if (d.c !== undefined) { box.appendChild(span("c", d.c)); }
+      else if (d.a) {
+        var simple = d.a.every(function (x) { return !x.a && !x.o; });
+        if (!d.a.length) { box.appendChild(span("", "[]")); }
+        else if (simple) {
+          box.appendChild(span("", "["));
+          d.a.forEach(function (x, i) { if (i) box.appendChild(span("", ", ")); renderValue(box, x, indent + 1, false); });
+          box.appendChild(span("", "]"));
+        } else {
+          box.appendChild(span("", "[\n"));
+          d.a.forEach(function (x) { box.appendChild(span("", pad + "  ")); renderValue(box, x, indent + 1, false); box.appendChild(span("", ",\n")); });
+          box.appendChild(span("", pad + "]"));
+        }
+      } else if (d.o) {
+        if (d.t) box.appendChild(span("c", d.t + " "));
+        if (!d.o.length) { box.appendChild(span("", "{}")); }
+        else {
+          box.appendChild(span("", "{\n"));
+          d.o.forEach(function (pair) {
+            box.appendChild(span("", pad + "  "));
+            box.appendChild(span("k", pair[0]));
+            box.appendChild(span("", ": "));
+            // A property that is an object shows as a summary (in italics), not expanded.
+            if (pair[1].o) box.appendChild(span("c", "{} object"));
+            else renderValue(box, pair[1], indent + 1, false);
+            box.appendChild(span("", ",\n"));
+          });
+          box.appendChild(span("", pad + "}"));
+        }
+      }
+    }
+
+    function addLog(level, args) {
+      var line = document.createElement("div");
+      line.className = "line " + level;
+      args.forEach(function (d) {
+        var box = document.createElement("span");
+        box.className = "arg";
+        renderValue(box, d, 0, true);
+        line.appendChild(box);
+      });
+      logsBox.appendChild(line);
+      if (!consoleBox.classList.contains("open")) { unread++; updateTitle(); }
+      while (logsBox.children.length > 200) logsBox.removeChild(logsBox.firstChild);
+      logsBox.scrollTop = logsBox.scrollHeight;
+    }
+
+    var consoleBox = document.getElementById("console");
+    var consoleTitle = document.getElementById("consoleTitle");
+    var unread = 0;
+
+    function updateTitle() {
+      var open = consoleBox.classList.contains("open");
+      consoleTitle.textContent = (open ? "▼ Consola" : "▲ Consola") + (!open && unread ? " (" + unread + ")" : "");
+    }
+
+    // The console starts closed. Click the bar to open or close it.
+    function toggleConsole() {
+      consoleBox.classList.toggle("open");
+      unread = 0;
+      updateTitle();
+      logsBox.scrollTop = logsBox.scrollHeight;
+    }
+    document.getElementById("consoleBar").onclick = toggleConsole;
+
+    // Drag the thin bar above "Consola" to make the console taller or shorter.
+    // Drag the bar between the code and the game to change how wide each one is.
+    var splitter = document.getElementById("splitter");
+    splitter.addEventListener("pointerdown", function (e) {
+      var left = document.getElementById("left"), right = document.getElementById("right");
+      var total = left.offsetWidth + right.offsetWidth;
+      var startX = e.clientX, startW = left.offsetWidth;
+      splitter.setPointerCapture(e.pointerId);
+      splitter.classList.add("dragging");
+      function move(ev) {
+        var w = Math.max(250, Math.min(total - 250, startW + (ev.clientX - startX)));
+        left.style.flex = "0 0 " + w + "px";
+        right.style.flex = "1 1 0";
+      }
+      function stop() {
+        splitter.classList.remove("dragging");
+        splitter.removeEventListener("pointermove", move);
+        splitter.removeEventListener("pointerup", stop);
+      }
+      splitter.addEventListener("pointermove", move);
+      splitter.addEventListener("pointerup", stop);
+    });
+
+    var handle = document.getElementById("consoleResize");
+    handle.addEventListener("pointerdown", function (e) {
+      var startY = e.clientY, startH = logsBox.offsetHeight;
+      var maxH = document.getElementById("left").clientHeight - 160;
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add("dragging");
+      function move(ev) {
+        var h = Math.max(60, Math.min(maxH, startH + (startY - ev.clientY)));
+        logsBox.style.height = h + "px";
+      }
+      function stop() {
+        handle.classList.remove("dragging");
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", stop);
+      }
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", stop);
+    });
+
+    document.getElementById("clearLogs").onclick = function (e) {
+      e.stopPropagation();   // don't close the console
+      logsBox.textContent = "";
+    };
+
+    // This function runs INSIDE the game page: it sends every console.log to the editor.
+    function consoleHook() {
+      // Turns any value into plain data that can be sent to the editor.
+      // The argument names of a function, read from its source code: "a, b".
+      function params(fn) {
+        try {
+          var src = Function.prototype.toString.call(fn);
+          var arrow = src.match(/^\s*(?:async\s+)?([\w$]+)\s*=>/);
+          var m = arrow || src.match(/\(([^)]*)\)/);
+          var text = m ? m[1].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*,\s*/g, ", ").trim() : "";
+          return text.length > 60 ? text.slice(0, 60) + "…" : text;
+        } catch (e) { return ""; }
+      }
+      // The path of a library function, such as "Game.getObjects", or "" for your own functions.
+      function libraryPath(fn) {
+        var roots = { Game: window.Game, Draw: window.Draw, Keyboard: window.Keyboard };
+        var loose = ["random", "randomNum", "loop", "luck", "showMessage", "hideMessage"];
+        for (var i = 0; i < loose.length; i++) if (fn === window[loose[i]]) return loose[i];
+        try {
+          for (var r in roots) {
+            var root = roots[r];
+            if (!root) continue;
+            for (var k in root) {
+              if (root[k] === fn) return r + "." + k;
+              if (root[k] && typeof root[k] === "object") {
+                for (var s in root[k]) if (root[k][s] === fn) return r + "." + k + "." + s;
+              }
+            }
+          }
+        } catch (e) {}
+        return "";
+      }
+      function describe(v, depth, seen) {
+        try {
+          if (typeof v === "string") return { s: v.length > 300 ? v.slice(0, 300) + "…" : v };
+          if (typeof v === "number") return { n: String(v) };
+          if (typeof v === "boolean" || v === null || v === undefined) return { w: String(v) };
+          if (typeof v === "function") return { f: v.name || "", p: params(v), d: libraryPath(v) };
+          if (typeof v === "symbol") return { c: String(v) };
+          if (v instanceof Error) return { s: v.name + ": " + v.message };
+          if (seen.indexOf(v) >= 0) return { c: "[circular]" };
+          if (depth >= 3) return { c: Array.isArray(v) ? "[…]" : "{…}" };
+          seen = seen.concat([v]);
+          if (Array.isArray(v)) return { a: v.slice(0, 50).map(function (x) { return describe(x, depth + 1, seen); }) };
+          var ctor = v.constructor && v.constructor.name;
+          return { t: ctor && ctor !== "Object" ? ctor : "", o: Object.keys(v).slice(0, 50).map(function (k) { return [k, describe(v[k], depth + 1, seen)]; }) };
+        } catch (e) { return { c: "[?]" }; }
+      }
+      // Shortcuts also work while the game has the keyboard.
+      document.addEventListener("keydown", function (e) {
+        var k = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === "s" || k === "o" || k === "r" || k === "j" || k === "y")) {
+          e.preventDefault();
+          parent.postMessage({ tumoKey: k }, "*");
+        }
+      }, true);
+      ["log", "info", "warn", "error"].forEach(function (level) {
+        var original = console[level];
+        console[level] = function () {
+          var args = Array.prototype.map.call(arguments, function (a) { return describe(a, 0, []); });
+          parent.postMessage({ tumoLog: { level: level === "info" ? "log" : level, args: args } }, "*");
+          original.apply(console, arguments);
+        };
+      });
+    }
+
+    function getCode() { return editor ? editor.getValue() : ""; }
+
+    // The only message in the top bar: shows when the code changed since it was last downloaded ("Guardar").
+    var DOWNLOADED_KEY = "tumo-jslab-editor-downloaded";
+    var downloaded = null;   // the code of the last download (or the starting point, if never downloaded)
+    var autoSavedAt = "";   // "10:32" after an automatic save, until the code changes again
+    function updateStatus() {
+      var unsaved = editor && downloaded !== null && getCode() !== downloaded;
+      statusEl.textContent = unsaved ? "Alterações por guardar" : (autoSavedAt ? "Guardado sozinho às " + autoSavedAt : "");
+    }
+    function setCode(text) { if (editor) editor.setValue(text); }
+
+    function saveCode() {
+      try { localStorage.setItem(KEY, getCode()); } catch (e) {}
+    }
+
+    function showErrors(text) {
+      errors.style.display = text ? "block" : "none";
+      errors.textContent = text || "";
+    }
+
+    // keepFocus: true = the cursor stays in the code (used by Live, so typing is not interrupted).
+    function run(keepFocus) {
+      if (!editor) return;
+      keepFocus = keepFocus === true;
+      saveCode();
+      showErrors("");
+      logsBox.textContent = "";
+      unread = 0;
+      updateTitle();
+      // The code goes inside a script tag, so a closing script tag must not appear in it (the replace below escapes it).
+      var code = getCode().replace(/<\/script/gi, "<\\/script");
+      var page =
+        "<!DOCTYPE html><html><head><base href=\"" + root + "\">" +
+        "<style>body{margin:0;min-height:100vh;background:#000;display:flex;align-items:center;justify-content:center}" +
+        "#tumo-jslab canvas{display:block}</style></head><body>" +
+        "<div id=\"tumo-jslab\"></div>" +
+        // Written as "<scr" + "ipt" so that no "<script" appears inside this script (the HTML parser would get confused).
+        "<scr" + "ipt>(" + consoleHook.toString() + ")();<\/script>" +
+        "<scr" + "ipt>window.onerror=function(m,s,l,c){parent.postMessage({tumoError:m+\" (linha \"+l+\")\"},\"*\")};<\/script>" +
+        "<scr" + "ipt src=\"tumo-jslab.js\"><\/script>" +
+        "<scr" + "ipt>" + code + "<\/script></body></html>";
+      frame.srcdoc = page;
+      frame.onload = function () {
+        if (keepFocus) return;
+        frame.focus();
+        try { frame.contentWindow.focus(); } catch (e) {}
+      };
+    }
+
+    window.addEventListener("message", function (e) {
+      if (e.source !== frame.contentWindow || !e.data) return;
+      if (e.data.tumoKey) shortcut(e.data.tumoKey);
+      if (e.data.tumoError) showErrors(e.data.tumoError);
+      if (e.data.tumoLog) addLog(e.data.tumoLog.level, e.data.tumoLog.args);
+    });
+
+    document.getElementById("run").onclick = run;
+
+    // Help: opens the documentation in a new tab (the code stays saved here).
+    document.getElementById("help").onclick = function () {
+      // Opens the guide of the session that is open now (students/config.json).
+      var win = window.open(root + "students/index.html?doc=students/game.md", "_blank");
+      fetch(root + "students/config.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (cfg) {
+          var n = Number(cfg.openSessions);
+          if (win && n > 0) win.location.href = root + "students/index.html?doc=students/session-" + n + "/guide.md";
+        })
+        .catch(function () {});
+    };
+
+
+    function markSaved(code, auto) {
+      var now = new Date();
+      autoSavedAt = auto ? String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") : "";
+      downloaded = code;
+      try { localStorage.setItem(DOWNLOADED_KEY, downloaded); } catch (e) {}
+      updateStatus();
+    }
+
+    function downloadFile(code) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      a.download = "game.js";
+      a.click();
+      markSaved(code);
+    }
+
+    // Chrome and Edge: the student picks a folder once (e.g. Transferências) and every save
+    // writes tumo-jslab/game.js (latest) and a numbered copy tumo-jslab/versoes/game-vN.js inside it. Other browsers: a normal download of game.js.
+    var gameFolder = null;
+    async function writeFile(folder, name, code) {
+      var file = await folder.getFileHandle(name, { create: true });
+      var out = await file.createWritable();
+      await out.write(code);
+      await out.close();
+    }
+    // Tidies the code (indentation and spaces) with the editor's own "Format Document", before saving.
+    // If it fails for any reason, the code is saved as it is.
+    async function formatCode() {
+      if (!editor) return;
+      try {
+        var action = editor.getAction("editor.action.formatDocument");
+        if (action) await action.run();
+      } catch (e) {}
+    }
+
+    // auto = true: the automatic save (see AUTO_SAVE below). It only writes to the folder chosen in a
+    // manual save, does not tidy the code (the student may be typing), and never downloads or asks anything.
+    async function saveFile(auto) {
+      auto = auto === true;
+      if (auto && (!gameFolder || !editor || getCode() === downloaded)) return;
+      if (!auto) await formatCode();
+      var code = getCode();
+      if (!window.showDirectoryPicker) { downloadFile(code); return; }
+      try {
+        if (!gameFolder) {
+          var chosen = await window.showDirectoryPicker({ id: "tumo-jslab", mode: "readwrite", startIn: "downloads" });
+          gameFolder = await chosen.getDirectoryHandle("tumo-jslab", { create: true });
+        }
+        // game.js is always the latest; each save also keeps a copy in versoes/: game-v1.js, game-v2.js...
+        var versions = await gameFolder.getDirectoryHandle("versoes", { create: true });
+        var last = 0;
+        for await (var name of versions.keys()) {
+          var m = /^game-v(\d+)\.js$/.exec(name);
+          if (m) last = Math.max(last, parseInt(m[1], 10));
+        }
+        await writeFile(gameFolder, "game.js", code);
+        // No new copy if the code is the same as the last one (Ctrl+S pressed again).
+        var same = false;
+        if (last) {
+          var prev = await (await versions.getFileHandle("game-v" + last + ".js")).getFile();
+          same = (await prev.text()) === code;
+        }
+        if (!same) await writeFile(versions, "game-v" + (last + 1) + ".js", code);
+        markSaved(code, auto);
+      } catch (e) {
+        if (auto) { gameFolder = null; return; }    // e.g. permission lost: the next manual save asks again
+        if (e && e.name === "AbortError") return;   // the student closed the folder window
+        gameFolder = null;
+        downloadFile(code);                          // no permission or other error: normal download
+      }
+    }
+
+    // Optional warning when closing or reloading the tab with unsaved changes (off by default; the button in the top bar turns it on).
+    var LEAVE_KEY = "tumo-jslab-editor-leave-warning";
+    var leaveWarning = false;
+    try { leaveWarning = localStorage.getItem(LEAVE_KEY) === "on"; } catch (e) {}
+    var leaveButton = document.getElementById("leaveWarn");
+    var BELL_ON = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1z"/></svg>';
+    var BELL_OFF = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="18" height="18" fill="currentColor" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM7 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1z"/></svg>';
+    function showLeaveWarning() {
+      // A bell (on, blue) or a crossed-out bell (off, grey).
+      leaveButton.innerHTML = leaveWarning ? BELL_ON : BELL_OFF;
+      leaveButton.classList.toggle("on", leaveWarning);
+      leaveButton.title = leaveWarning ? "Aviso ao sair sem guardar: ligado (clica para desligar)" : "Aviso ao sair sem guardar: desligado (clica para ligar)";
+      leaveButton.setAttribute("aria-pressed", leaveWarning ? "true" : "false");
+    }
+    leaveButton.onclick = function () {
+      leaveWarning = !leaveWarning;
+      try { localStorage.setItem(LEAVE_KEY, leaveWarning ? "on" : "off"); } catch (e) {}
+      showLeaveWarning();
+    };
+    showLeaveWarning();
+    window.addEventListener("beforeunload", function (e) {
+      if (leaveWarning && editor && downloaded !== getCode()) { e.preventDefault(); e.returnValue = ""; }
+    });
+
+    // Live edit: when on, the game runs again 2 seconds after the last change in the code.
+    var LIVE_KEY = "tumo-jslab-editor-live";
+    var LIVE_DELAY = 2000;
+    var live = false, liveTimer = null;
+    try { live = localStorage.getItem(LIVE_KEY) === "on"; } catch (e) {}
+    var liveButton = document.getElementById("live");
+    var BOLT_ON = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 14" width="12" height="21" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM2 12h1v1h-1zM1 13h1v1h-1z"/></svg>';
+    var BOLT_OFF = BOLT_ON;   // the same bolt: grey when off (see the CSS)
+    function showLive() {
+      // A lightning bolt: dark on a yellow button when on, solid grey when off.
+      liveButton.innerHTML = live ? BOLT_ON : BOLT_OFF;
+      liveButton.setAttribute("aria-pressed", live ? "true" : "false");
+      liveButton.classList.toggle("on", live);
+      liveButton.title = live ? "Live: o jogo corre 2 s depois de cada alteração (clica para desligar)" : "Live: desligado (clica para o jogo correr sozinho 2 s depois de cada alteração)";
+    }
+    function scheduleLiveRun() {
+      clearTimeout(liveTimer);
+      if (live) liveTimer = setTimeout(function () { run(true); }, LIVE_DELAY);
+    }
+    liveButton.onclick = function () {
+      live = !live;
+      clearTimeout(liveTimer);
+      try { localStorage.setItem(LIVE_KEY, live ? "on" : "off"); } catch (e) {}
+      showLive();
+    };
+    showLive();
+    document.getElementById("download").onclick = function () { saveFile(); };
+
+    // Automatic save: every 10 minutes, if the code changed, into the folder chosen in the first manual save
+    // (Chrome and Edge only: other browsers can't write to a folder without asking).
+    var AUTO_SAVE = 10 * 60 * 1000;
+    setInterval(function () { saveFile(true); }, AUTO_SAVE);
+
+    // Open: loads a game.js saved before (on this or another computer) into the editor.
+    var openInput = document.getElementById("openFile");
+    function openFile() {
+      if (editor && downloaded !== null && getCode() !== downloaded &&
+          !confirm("Tens alterações por guardar. Abrir outro ficheiro e substituir o código?")) return;
+      openInput.value = "";
+      openInput.click();
+    }
+    openInput.onchange = function () {
+      var file = openInput.files && openInput.files[0];
+      if (!file) return;
+      file.text().then(function (text) {
+        setCode(text);
+        markSaved(text);   // what was just opened counts as saved
+        run();
+      }).catch(function () { showErrors("Não foi possível abrir este ficheiro."); });
+    };
+    document.getElementById("open").onclick = openFile;
+
+    // Keyboard shortcuts: Ctrl+S save, Ctrl+O open, Ctrl+R run, Ctrl+J console (Ctrl+C is "copy", so it can't be used).
+    // Ctrl+Y (the finished games) only works in the WL's own copy; elsewhere it stays "redo".
+    function shortcut(key) {
+      if (key === "y") { if (!hasExamples) return false; openVersions(); }
+      else if (key === "o") openFile();
+      else if (key === "s") saveFile();
+      else if (key === "r") run();
+      else if (key === "j") toggleConsole();
+      else return false;
+      return true;
+    }
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcut(e.key.toLowerCase())) {
+        e.preventDefault();
+        e.stopPropagation();   // so the editor does not also use Ctrl+Y as "redo"
+      }
+    }, true);
+
+    // The other versions of the game (Ctrl+Y): loads their code into the editor.
+    var versions = document.getElementById("versions");
+    var hasExamples = false;   // true in the WL's own copy (examples/ next to site/): Ctrl+Y works
+    function openVersions() { versions.classList.add("open"); }
+    function closeVersions() { versions.classList.remove("open"); }
+    versions.addEventListener("click", function (e) {
+      if (e.target === versions) { closeVersions(); return; }
+      var button = e.target.closest("button[data-version]");
+      if (!button) return;
+      var name = button.getAttribute("data-version");
+      if (getCode() !== downloaded && !confirm("Tens alterações por guardar. Continuar e substituir o código?")) return;
+      if (name === "start") { setCode(STARTER); closeVersions(); run(); return; }
+      fetch(EXAMPLES + name + "/game.js")
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (text) {
+          // The examples live outside site/, two or three folders deep: here img/ is relative to the site root.
+          setCode(text.replace(/(\.\.\/)+(site\/)?img\//g, "img/"));
+          closeVersions();
+          run();
+        })
+        .catch(function () { showErrors("Não foi possível abrir esta versão."); closeVersions(); });
+    });
+
+    // The finished games (examples/) only exist in the WL's own copy, next to site/.
+    // There, their buttons show up; on the public site they stay hidden.
+    var EXAMPLES = new URL("../examples/", root).href;
+    fetch(EXAMPLES + "2_extras/game.js", { method: "HEAD", cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) return;
+        hasExamples = true;
+        versions.querySelectorAll("button.wl").forEach(function (b) { b.hidden = false; });
+      })
+      .catch(function () {});
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeVersions(); });
+
+    document.getElementById("reset").onclick = function () {
+      if (!confirm("Apagar o teu código e voltar ao ponto de partida?")) return;
+      setCode(STARTER);
+      run();
+    };
+
+    // ---- Colours: turns "red" / "#3b82f6" inside quotes into a swatch with a colour picker ----
+    var pixel = document.createElement("canvas");
+    pixel.width = pixel.height = 1;
+    var pixelCtx = pixel.getContext("2d", { willReadFrequently: true });
+
+    function parseColor(text) {
+      if (/^(inherit|initial|unset|revert|currentcolor)$/i.test(text)) return null;
+      var probe = new Option().style;
+      probe.color = text;
+      if (!probe.color) return null;   // the browser says it is not a colour
+      pixelCtx.clearRect(0, 0, 1, 1);
+      pixelCtx.fillStyle = text;
+      pixelCtx.fillRect(0, 0, 1, 1);
+      var d = pixelCtx.getImageData(0, 0, 1, 1).data;
+      return { red: d[0] / 255, green: d[1] / 255, blue: d[2] / 255, alpha: d[3] / 255 };
+    }
+
+    function toHex(c) {
+      function h(v) { var x = Math.round(v * 255).toString(16); return x.length < 2 ? "0" + x : x; }
+      return "#" + h(c.red) + h(c.green) + h(c.blue) + (c.alpha < 1 ? h(c.alpha) : "");
+    }
+
+    // ---- Load Monaco (the editor used by VS Code) ----
+    function startEditor(monaco) {
+      // Different colours for variables, objects, properties and functions.
+      monaco.languages.setMonarchTokensProvider("javascript", {
+        keywords: ["const", "let", "var", "function", "return", "if", "else", "for", "while", "do", "break",
+                   "continue", "switch", "case", "default", "true", "false", "null", "undefined", "new",
+                   "this", "of", "in", "typeof"],
+        objects: ["Game", "Draw", "Keyboard", "Math", "console"],
+        tokenizer: {
+          root: [
+            [/\/\/.*$/, "comment"],
+            [/\/\*/, "comment", "@comment"],
+            [/"/, "string", "@dq"],
+            [/'/, "string", "@sq"],
+            [/`/, "string", "@bt"],
+            [/\d+(\.\d+)?/, "number"],
+            [/(\.)(\s*)([a-zA-Z_$][\w$]*)(?=\s*\()/, ["delimiter", "", "identifier.method"]],
+            [/(\.)(\s*)([a-zA-Z_$][\w$]*)/, ["delimiter", "", "identifier.property"]],
+            [/[a-zA-Z_$][\w$]*(?=\s*\()/, { cases: { "@keywords": "keyword", "@default": "identifier.function" } }],
+            [/[a-zA-Z_$][\w$]*/, { cases: { "@keywords": "keyword", "@objects": "identifier.object", "@default": "identifier.variable" } }],
+            [/[{}()\[\]]/, "delimiter.bracket"],
+            [/[;,.:<>=+\-*\/%!&|?]/, "delimiter"]
+          ],
+          comment: [[/[^\/*]+/, "comment"], [/\*\//, "comment", "@pop"], [/[\/*]/, "comment"]],
+          dq: [[/[^\\"]+/, "string"], [/\\./, "string"], [/"/, "string", "@pop"]],
+          sq: [[/[^\\']+/, "string"], [/\\./, "string"], [/'/, "string", "@pop"]],
+          bt: [[/[^\\`]+/, "string"], [/\\./, "string"], [/`/, "string", "@pop"]]
+        }
+      });
+
+      monaco.editor.defineTheme("tumo", {
+        base: "vs-dark",
+        inherit: true,
+        rules: [
+          { token: "comment", foreground: "6c7a99", fontStyle: "italic" },
+          { token: "string", foreground: "a5e075" },
+          { token: "number", foreground: "ff9e64" },
+          { token: "keyword", foreground: "c792ea" },
+          { token: "identifier.object", foreground: "22e4ff", fontStyle: "bold" },
+          { token: "identifier.function", foreground: "82aaff" },
+          { token: "identifier.method", foreground: "82aaff" },
+          { token: "identifier.property", foreground: "ffcb6b" },
+          { token: "identifier.variable", foreground: "f07178" },
+          { token: "delimiter", foreground: "9aa5c4" }
+        ],
+        colors: {
+          "editor.background": "#1f1f1f",
+          "editorGutter.background": "#141414",
+          "editorLineNumber.foreground": "#6b6b6b",
+          "editorLineNumber.activeForeground": "#bdbdbd",
+          "scrollbarSlider.background": "#55555580",
+          "scrollbarSlider.hoverBackground": "#777777a0",
+          "scrollbarSlider.activeBackground": "#999999b0"
+        }
+      });
+
+      // Autocomplete and hints for Game, Draw, Keyboard and the loose functions, from tumo-jslab.d.ts.
+      var js = monaco.languages.typescript.javascriptDefaults;
+      js.setCompilerOptions({ target: monaco.languages.typescript.ScriptTarget.ES2020, allowNonTsExtensions: true });
+      js.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: false });
+      fetch(root + "tumo-jslab.d.ts")
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (text) { js.addExtraLib(text, "file:///tumo-jslab.d.ts"); addObjectCompletions(text); })
+        .catch(function () { console.warn("Sem autocompletar: não foi possível ler o tumo-jslab.d.ts."); });
+
+      // "player." shows the properties and functions of a drawn object.
+      // The game's variables start as "let player;" and get their object later (in start()),
+      // so the editor can't know their type: we look for "player = Draw..." in the code instead.
+      function addObjectCompletions(dts) {
+        var block = (dts.match(/interface DrawObject \{([\s\S]*?)\n\}/) || [])[1];
+        if (!block) return;
+        var members = [], seen = {}, doc = "";
+        block.split("\n").forEach(function (line) {
+          var c = line.match(/\/\*\*\s*(.*?)\s*\*\//);
+          if (c) { doc = c[1]; return; }
+          var m = line.match(/^\s*(?:readonly\s+)?(\w+)(\(([^)]*)\))?\??:\s*(.+);\s*$/);
+          if (!m) return;
+          var name = m[1], isMethod = !!m[2];
+          if (seen[name]) { doc = ""; return; }
+          seen[name] = true;
+          var params = isMethod && m[3] ? m[3].split(",").map(function (p) { return p.split(":")[0].replace("?", "").trim(); }) : [];
+          members.push({
+            label: name,
+            kind: isMethod ? monaco.languages.CompletionItemKind.Method : monaco.languages.CompletionItemKind.Property,
+            detail: isMethod ? name + "(" + params.join(", ") + ")" : name + ": " + m[4],
+            documentation: doc,
+            insertText: isMethod ? name + "(" + params.map(function (p, i) { return "${" + (i + 1) + ":" + p + "}"; }).join(", ") + ")" : name,
+            insertTextRules: isMethod ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined
+          });
+          doc = "";
+        });
+        monaco.languages.registerCompletionItemProvider("javascript", {
+          triggerCharacters: ["."],
+          provideCompletionItems: function (model, position) {
+            var before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+            var m = before.match(/([A-Za-z_$][\w$]*)\.(\w*)$/);
+            if (!m) return { suggestions: [] };
+            var name = m[1];
+            var made = new RegExp("\\b" + name + "\\s*=\\s*(Draw\\.\\w+|[\\w$]+\\.(getTouching|touching))\\s*\\(");
+            if (!made.test(model.getValue())) return { suggestions: [] };
+            var range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: position.column - m[2].length, endColumn: position.column };
+            return { suggestions: members.map(function (s) { return Object.assign({ range: range }, s); }) };
+          }
+        });
+      }
+
+      // Colour swatches next to colour strings.
+      monaco.languages.registerColorProvider("javascript", {
+        provideDocumentColors: function (model) {
+          var found = [];
+          model.findMatches("([\"'])([^\"'\\n]+)\\1", false, true, false, null, true).forEach(function (m) {
+            var color = parseColor(m.matches[2]);
+            if (!color) return;
+            var r = m.range;
+            found.push({ color: color, range: new monaco.Range(r.startLineNumber, r.startColumn + 1, r.endLineNumber, r.endColumn - 1) });
+          });
+          return found;
+        },
+        provideColorPresentations: function (model, info) {
+          return [{ label: toHex(info.color) }];
+        }
+      });
+
+      var saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+
+      document.getElementById("loading").remove();
+      editor = monaco.editor.create(document.getElementById("editor"), {
+        value: saved || STARTER,
+        language: "javascript",
+        theme: "tumo",
+        fontSize: fontSize,
+        tabSize: 2,
+        minimap: { enabled: false },
+        lineNumbers: "on",
+        automaticLayout: true,
+        scrollBeyondLastLine: false,
+        colorDecorators: true,
+        padding: { top: 12, bottom: 12 },   // space above and below the code
+        lineDecorationsWidth: 24,           // dark space after the numbers + 14px of code-coloured padding (see the CSS)
+        folding: true,                      // arrows next to the line numbers hide and show blocks (functions, long comments)
+        showFoldingControls: "always",      // always visible, so students find them (the game.js header tells them to use them)
+        lineNumbersMinChars: 5          // more room on the left of the line numbers
+      });
+      try { downloaded = localStorage.getItem(DOWNLOADED_KEY); } catch (e) {}
+      if (downloaded === null) downloaded = STARTER;
+      editor.onDidChangeModelContent(function () { saveCode(); updateStatus(); scheduleLiveRun(); });
+      updateStatus();
+      editor.onDidFocusEditorText(function () { setActive("editor"); });
+      editor.onDidBlurEditorText(function () {
+        setTimeout(function () { setActive(document.activeElement === frame ? "game" : null); }, 0);
+      });
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, run);
+
+      // Right-click menu: turn word wrap on or off (also Alt+Z).
+      var WRAP_KEY = "tumo-jslab-editor-wrap";
+      try { if (localStorage.getItem(WRAP_KEY) === "on") editor.updateOptions({ wordWrap: "on" }); } catch (e) {}
+      editor.addAction({
+        id: "tumo.toggleWordWrap",
+        label: "Quebra de linha (word wrap)",
+        contextMenuGroupId: "navigation",
+        contextMenuOrder: 1.5,
+        keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyZ],
+        run: function (ed) {
+          var next = ed.getOption(monaco.editor.EditorOption.wordWrap) === "off" ? "on" : "off";
+          ed.updateOptions({ wordWrap: next });
+          try { localStorage.setItem(WRAP_KEY, next); } catch (e) {}
+        }
+      });
+      run();
+    }
+
+    window.MonacoEnvironment = {
+      // The editor's helper scripts come from another domain, so they are loaded through a small proxy.
+      getWorkerUrl: function () {
+        var code = "self.MonacoEnvironment={baseUrl:'" + MONACO + "/'};importScripts('" + MONACO + "/vs/base/worker/workerMain.js');";
+        return "data:text/javascript;charset=utf-8," + encodeURIComponent(code);
+      }
+    };
+
+    var loader = document.createElement("script");
+    loader.src = MONACO + "/vs/loader.js";
+    loader.onload = function () {
+      require.config({ paths: { vs: MONACO + "/vs" } });
+      require(["vs/editor/editor.main"], function () { startEditor(window.monaco); });
+    };
+    loader.onerror = function () {
+      document.getElementById("loading").textContent = "Não foi possível carregar o editor. Verifica a ligação à internet e recarrega a página.";
+    };
+    document.head.appendChild(loader);
+  </script>
+</body>
+</html>

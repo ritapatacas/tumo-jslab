@@ -1,0 +1,182 @@
+# Keyboard
+
+<div class="pair" data-default data-title="Keyboard">
+
+`Keyboard` é a entidade que **ouve o teclado**. Tu dizes-lhe, para cada tecla, que função correr, e ela fica à escuta durante o jogo todo.
+
+**Como funciona:**
+
+1. Escolhes **quando** a tua função corre:
+   - `onHold`: sempre, **enquanto** a tecla está carregada (bom para andar)
+   - `onDown`: **uma vez**, quando carregas (bom para saltar ou recomeçar)
+   - `onUp`: **uma vez**, quando largas
+2. Dizes **que tecla** é, pelo [nome](#nomes-das-teclas): `left`, `space`, `a`...
+3. Dás a **função** que corre nessa altura.
+
+A tecla e a função vão num objeto, entre `{ }`: `{ left: function () { ... } }`.
+
+<div class="note">
+
+Por exemplo, mexer o player com as setas, enquanto estão carregadas:
+
+```js
+Keyboard.onHold({
+  up: function () { player.move(0, -speed); },
+  down: function () { player.move(0, speed); },
+  left: function () { player.move(-speed, 0); },
+  right: function () { player.move(speed, 0); }
+});
+```
+
+Cada tecla tem a sua função, separadas por vírgulas.
+
+Fazes isto **uma só vez**, no fim do ficheiro, fora do `start()`.
+
+Também podes **perguntar** se uma tecla está carregada agora, com `isPressed`, dentro de um `if` no `run()`.
+
+As teclas só chegam ao jogo depois de clicares nele uma vez.
+
+</div>
+
+</div>
+
+**Nesta página:**
+
+- [Funções](#funções)
+- [Nomes das teclas](#nomes-das-teclas)
+
+```js
+Keyboard = {
+  onHold(),               // corre a tua função enquanto uma tecla está carregada
+  onDown(),               // corre a tua função uma vez quando carregas numa tecla
+  onUp(),                 // corre a tua função uma vez quando largas uma tecla
+  isPressed()             // true se uma tecla está carregada agora
+}
+```
+
+> [!IMPORTANT]
+> Regista as teclas **uma só vez**, fora de `start()`. Se ficarem dentro de `start()`, cada recomeço acrescenta outra cópia e o player fica cada vez mais rápido.
+
+## Funções
+
+### `onHold({ tecla: função })`
+
+<div class="step">
+
+Corre outra vez e outra vez **enquanto** a tecla está carregada.
+
+```js
+Keyboard.onHold({
+  up: function () { player.move(0, -speed); },
+  down: function () { player.move(0, speed); },
+  left: function () { player.move(-speed, 0); },
+  right: function () { player.move(speed, 0); }
+});
+```
+
+<div class="note">
+
+Dás-lhe um **objeto** entre `{ }`, com várias teclas de uma vez:
+
+- antes dos `:`, o [nome da tecla](#nomes-das-teclas)
+- depois dos `:`, a **função** que corre enquanto essa tecla está carregada
+- entre cada tecla, uma vírgula
+
+Podes chamá-la mais do que uma vez, por exemplo para um segundo jogador com `w`, `a`, `s` e `d`:
+
+```js
+Keyboard.onHold({
+  w: function () { player2.move(0, -speed); },
+  s: function () { player2.move(0, speed); },
+  a: function () { player2.move(-speed, 0); },
+  d: function () { player2.move(speed, 0); }
+});
+```
+
+</div>
+
+</div>
+
+### `onDown({ tecla: função })`
+
+<div class="step">
+
+Corre **uma vez** quando carregas na tecla.
+
+```js
+Keyboard.onDown({ enter: restart });
+```
+
+<div class="note">
+
+Como no `onHold`, dás-lhe um objeto entre `{ }`:
+
+- antes dos `:`, o [nome da tecla](#nomes-das-teclas)
+- depois dos `:`, o que fazer quando carregas. Pode ser o nome de uma função tua, sem `( )`, como `restart`
+
+Bom para coisas que só acontecem uma vez por toque, como recomeçar ou saltar. Podes pôr várias teclas no mesmo objeto, separadas por vírgulas.
+
+</div>
+
+</div>
+
+### `onUp({ tecla: função })`
+
+<div class="step">
+
+Corre **uma vez** quando largas a tecla.
+
+```js
+Keyboard.onUp({ left: function () { player.stopAnimation(); } });
+```
+
+<div class="note">
+
+Como no `onHold`, dás-lhe um objeto entre `{ }`:
+
+- antes dos `:`, o [nome da tecla](#nomes-das-teclas)
+- depois dos `:`, o que fazer quando largas
+
+Por exemplo, parar a animação quando largas a seta. Podes pôr várias teclas no mesmo objeto, separadas por vírgulas.
+
+</div>
+
+</div>
+
+### `isPressed(tecla)`
+
+<div class="step">
+
+`true` se a tecla está carregada neste momento.
+
+```js
+if (Keyboard.isPressed("space")) {
+  player.setColor("yellow");
+}
+```
+
+<div class="note">
+
+Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
+
+- `tecla`: o [nome da tecla](#nomes-das-teclas), com aspas
+
+Pergunta-se dentro do `run()`, que corre 60 vezes por segundo. Bom para juntar teclas: "se carregas na seta **e** no `shift`, anda mais depressa".
+
+</div>
+
+</div>
+
+## Nomes das teclas
+
+`up`, `down`, `left`, `right`, `space`, `enter`, `shift`, `esc`, as letras, como `a`, e os números, de `0` a `9`.
+
+Podes escrevê-los em minúsculas ou maiúsculas: `enter` e `Enter` são a mesma tecla. `esc` também se pode escrever `escape`.
+
+No objeto do `onHold`, `onDown` e `onUp` escrevem-se sem aspas: `{ enter: restart }`. No `isPressed`, com aspas: `Keyboard.isPressed("space")`.
+
+<div class="next">
+
+[← Objetos](objects.md)
+
+</div>

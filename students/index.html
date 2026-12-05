@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JS:documentação</title>
+  <link rel="icon" type="image/svg+xml" href="../img/icons/favicon.svg">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/silkscreen/400.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400&display=swap">
+  <style>
+    /* Same colours as the color object in the game files. */
+    :root { --blue: #3b82f6; --red: #ef4444; --yellow: #ffd60a; --white: #ffffff; --dark: #000000; --panel: #141414; --page: #1f1f1f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: #e6e6e6; font: 14px/1.6 "IBM Plex Mono", system-ui, sans-serif; font-weight: 300; }
+    nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 52px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid #333; }
+    nav strong { display: flex; align-items: center; gap: 6px; color: var(--yellow); margin: 0 12px 0 0; }
+    nav a { color: var(--white); text-decoration: none; opacity: 0.7; font-size: 0.9rem; }
+    nav a:hover, nav a.current { opacity: 1; color: var(--yellow); }
+    nav .editor { margin-left: auto; background: var(--red); padding: 4px 12px; border-radius: 6px; opacity: 1; font-weight: 700; }
+    nav .editor:hover { color: var(--white); filter: brightness(1.15); }
+    nav .editor { display: inline-flex; align-items: center; height: 34px; min-width: 38px; padding: 0 10px; }
+    nav .editor svg { flex: none; }
+    nav .editor .label { display: none; }   /* the text shows as a tooltip (title) instead */
+    #layout { display: flex; align-items: flex-start; }
+    #side { position: sticky; top: 52px; flex: none; width: 290px; height: calc(100vh - 52px); overflow-y: auto; padding: 12px 8px 40px 20px; background: var(--panel); border-right: 1px solid #333; }
+    #side a { display: block; padding: 4px 10px; margin-right: 6px; border-radius: 6px; color: var(--white); text-decoration: none; opacity: 0.85; font-family: "IBM Plex Mono", "Silkscreen", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem; }
+    #side a.sub2 { margin-left: 52px; padding: 1px 10px 1px 12px; border-left: 2px solid #333; border-radius: 0 6px 6px 0; font-size: 0.85rem; opacity: 0.7; }
+    #side a.sub { margin-left: 26px; padding-left: 12px; border-left: 2px solid #333; border-radius: 0 6px 6px 0; font-size: 1rem; }
+    #side a:hover { opacity: 1; background: #262626; }
+    #side a.current { opacity: 1; color: var(--yellow); background: #2c2c2c; font-weight: 700; }
+    #menuButton { display: none; background: none; border: 1px solid #555; color: var(--white); border-radius: 6px; padding: 3px 10px; cursor: pointer; font: inherit; font-size: 0.9rem; }
+    main { flex: 1; min-width: 0; max-width: 820px; margin: 0 auto; padding: 24px 28px 80px; }
+    @media (max-width: 800px) {
+      #menuButton { display: inline-block; }
+      #layout { display: block; }
+      #side { display: none; position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid #333; }
+      #side.open { display: block; }
+    }
+    h1, h2, h3, h4 { line-height: 1.25; color: var(--white); scroll-margin-top: 72px; }   /* a link to a title stops below the top bar */
+    h1 { color: var(--yellow); font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; font-size: 2.8rem; margin-top: 0; }
+    h2, h3, h4 { font-family: "VT323", ui-monospace, Menlo, Consolas, monospace; }
+    h1, h2, h3, h4 { text-transform: uppercase; }
+    h2 { font-size: 2.4rem; margin-top: 2.2em; padding-bottom: 6px; border-bottom: 1px solid #333; }
+    h3 { font-size: 1.5rem; margin-top: 1.6em; }
+    h4 { font-size: 1.25rem; margin-top: 1.4em; }
+    #page.reference h2 { font-size: 1.7rem; margin-top: 1.8em; }   /* the reference: smaller section titles (Variáveis, Funções...) */
+    h1 code, h2 code, h3 code, h4 code { text-transform: none; font-size: 0.8em; }   /* function names keep their case */
+    /* A function's own title (### `createGame(opções)`): small monospace text on a lighter background */
+    #page h3 > code:only-child, #page h4 > code:only-child, #hint h4 > code:only-child { font-size: 0.95rem; font-weight: 600; letter-spacing: 0; background: #34343a; color: #ffd60a; padding: 4px 10px; border-radius: 6px; }
+    /* A step's text, indented under its title: <div class="step"> ... </div> (blank lines around the markdown) */
+    .step { margin-left: 2em; padding-left: 1em; border-left: 2px solid #333; }
+    /* Code on the left, a short note on the right: <div class="pair"> code block + <div class="note"> ... </div> </div> */
+    .pair { margin: 1em 0 1em 1.4em; }
+    .pair > p:first-child { margin-top: 0; }
+    .pair pre { margin: 0; }
+    .pair > .note { margin-top: 12px; }   /* narrow screens: the note goes under the code */
+    .note { padding: 10px 14px; border-left: 4px solid var(--yellow); background: #262626; }
+    .note p { margin: 0.4em 0; }
+    .step .note { margin: 1em 0; }
+    .step.active { border-left-color: var(--yellow); }
+    /* A short list whose items show their text in the side panel: <div class="step topic" data-title="..."> - item ... </div> */
+    .step.topic { margin: 0 0 0 1.4em; padding: 7px 0 7px 1em; }
+    .step.topic ul { margin: 0; }
+    /* Wide screens: the notes move to a fixed panel on the right, which shows the note of the code under the mouse. */
+    #hint { display: none; position: sticky; top: 52px; flex: none; width: 360px; height: calc(100vh - 52px); overflow-y: auto; padding: 24px 20px; background: var(--panel); border-left: 1px solid #333; }
+    #hint h4 { margin: 0 0 12px; color: var(--yellow); font-size: 1.6rem; }
+    #hint .empty { opacity: 0.6; }
+    #hint h4.words { margin: 24px 0 8px; padding-top: 12px; border-top: 1px solid #333; color: var(--white); font-size: 1.3rem; }
+    #hint .term { margin: 0 0 10px; font-size: 0.88rem; }
+    #hint .term p { margin: 0; }
+    .term strong { color: var(--yellow); font-weight: 700; }
+    #hint .note { border-left: 0; padding: 0; background: none; font-size: 0.95rem; }
+    .pair.active pre { outline: 2px solid var(--yellow); }
+    @media (min-width: 1100px) {
+      #layout.has-hint #hint { display: block; }
+      #layout.has-hint .pair { display: block; }
+      #layout.has-hint .glossary { display: none; }
+      #layout.has-hint .pair .note, #layout.has-hint .step .note { display: none; }
+      #layout.has-hint .pair pre { cursor: help; }
+    }
+    /* Buttons at the end: <div class="next"> [← back](link) [next →](link) </div> (back on the left; class "right" for a single button on the right) */
+    .next { display: flex; justify-content: space-between; gap: 12px; margin: 2em 0; }
+    .next.right { justify-content: flex-end; }
+    .next p { margin: 0; }
+    .next a { display: inline-block; padding: 10px 22px; border-radius: 8px; background: var(--yellow); color: #000; font-weight: 700; }
+    .next p:not(:last-child) a, .next:not(.right) p:only-child a { background: none; border: 2px solid var(--yellow); color: var(--yellow); padding: 8px 20px; }
+    .next a:hover { filter: brightness(1.1); }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { background: #2c2c2c; padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, Consolas, monospace; color: #ffcb6b; }
+    pre { background: var(--panel); border: 1px solid #333; border-radius: 8px; padding: 14px 16px; overflow: auto; line-height: 1.5; }
+    pre code { background: none; padding: 0; color: #e8e8ff; font-size: 0.8rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1em 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #3a3a3a; padding: 6px 12px; text-align: left; vertical-align: top; }
+    th { background: var(--panel); color: var(--white); }
+    th:first-child, td:first-child { min-width: 6.5em; }   /* first and last columns a little wider */
+    th:last-child, td:last-child { min-width: 9em; }
+    .keys th:first-child, .keys td:first-child { min-width: 11em; white-space: nowrap; }   /* editor shortcuts: keys on one line */
+    blockquote { margin: 1em 0; padding: 4px 16px; border-left: 4px solid var(--yellow); background: #262626; }
+    /* GitHub alerts: > [!NOTE], > [!TIP], > [!IMPORTANT], > [!WARNING], > [!CAUTION] */
+    blockquote.alert { --alert: var(--blue); border-left-color: var(--alert); padding: 8px 16px; }
+    blockquote.alert .alert-title { margin: 0 0 4px; color: var(--alert); font-weight: 700; }
+    blockquote.alert-tip { --alert: #4ade80; }
+    blockquote.alert-important { --alert: #a78bfa; }
+    blockquote.alert-warning { --alert: var(--yellow); }
+    blockquote.alert-caution { --alert: var(--red); }
+    main p:has(+ ul), main p:has(+ ol) { margin-bottom: 0.2em; }   /* less space between a paragraph and the bullet list after it */
+    main p + ul, main p + ol { margin-top: 0.2em; }   /* the list itself also starts closer */
+    img { max-width: 100%; }
+    hr { border: 0; border-top: 1px solid #333; margin: 2em 0; }
+    li input[type=checkbox] { margin-right: 6px; }
+    /* Objectives (- [ ] ...): only the checkbox, no bullet point. */
+    ul.tasks { list-style: none; padding-left: 4px; }
+    /* Code colours: the same as in the editor. */
+    .c { color: #6c7a99; font-style: italic; }
+    .s { color: #a5e075; }
+    .n { color: #ff9e64; }
+    .k { color: #c792ea; }
+    .o { color: #22e4ff; font-weight: 700; }
+    .f { color: #82aaff; }
+    .p { color: #ffcb6b; }
+    .v { color: #f07178; }
+    .loading { display: flex; align-items: center; justify-content: center; min-height: 60vh; font-size: 2rem; }
+    .index ul { line-height: 2; }
+    /* Side panel: line between the students' pages and the WL's pages. */
+    #side .sep { border-top: 1px solid #444; margin: 16px 6px 8px 0; }
+    /* Search box at the top of the side panel; while searching, the results replace the list of pages. */
+    #side .search { display: block; width: calc(100% - 6px); margin: 0 6px 12px 0; padding: 7px 10px; border: 1px solid #444; border-radius: 6px; background: #1f1f1f; color: var(--white); font: inherit; font-size: 0.9rem; }
+    #side .search:focus { outline: none; border-color: var(--yellow); }
+    #side.searching > :not(.search):not(.results) { display: none; }
+    #side .results { display: none; }
+    #side.searching .results { display: block; }
+    #side .results a { margin-bottom: 4px; }
+    #side .results .where { display: block; font-size: 0.75rem; color: #8a8a8a; }
+    #side .results .snippet { display: block; font-size: 0.8rem; opacity: 0.8; }
+    #side .results mark { background: var(--yellow); color: #000; border-radius: 2px; }
+    #side .results .none { padding: 4px 10px; opacity: 0.7; font-size: 0.9rem; }
+    #side .group { display: block; padding: 2px 10px 6px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a8a; }
+    /* Toggles in the WL's pages: <details><summary>...</summary> ... </details> */
+    details { margin: 10px 0; border: 1px solid #333; border-radius: 6px; background: #1a1a1a; }
+    details > summary { cursor: pointer; padding: 6px 12px; color: var(--yellow); }
+    details[open] > summary { border-bottom: 1px solid #333; }
+    details > :not(summary) { margin-left: 14px; margin-right: 14px; }
+    /* Diagrams written as ```mermaid blocks */
+    .mermaid { margin: 1.5em 0; text-align: center; }
+    .mermaid svg { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <nav id="nav"></nav>
+  <div id="layout">
+    <aside id="side"></aside>
+    <main id="page"><div class="loading"><i class="fa-solid fa-spinner fa-spin-pulse" style="color: #2b2823;"></i></div></main>
+    <aside id="hint"></aside>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    var siteRoot = new URL("../", location.href).href;   // site/: editor/, students/, img/...
+    // The WL's pages (docs/) are next to site/, only in the WL's own copy (the private repository).
+    var repoRoot = new URL("../../", location.href).href;
+    // A document's address: "students/..." is in site/, "docs/..." is next to it.
+    function urlOf(path) { return new URL(path, /^docs\//.test(path) ? repoRoot : siteRoot).href; }
+    // The other way round: an address in this site (or in docs/) as a document path, or null.
+    function relOf(url) {
+      if (url.indexOf(siteRoot) === 0) return url.slice(siteRoot.length);
+      if (url.indexOf(repoRoot + "docs/") === 0) return url.slice(repoRoot.length);
+      return null;
+    }
+
+    // Which sessions the students can see: students/config.json, e.g. { "openSessions": 1 }.
+    // 0 = no sessions yet: only the start page.
+    // Pages of later sessions are not listed and not opened.
+    var SESSION_PAGES = [["session.md", "Sessão"], ["guide.md", "Guia"], ["extras.md", "Extras"]];
+    var REFERENCE = [
+      ["students/reference/documentation.md", "Documentação"],
+      ["students/reference/game.md", "Game"],
+      ["students/reference/draw.md", "Draw"],
+      ["students/reference/objects.md", "Objetos"],
+      ["students/reference/keyboard.md", "Keyboard"]
+    ];
+    var openSessions = 1;
+    var ALL_SESSIONS = 3;
+
+    // WL mode shows every session and the full reference.
+    // - On the public site: docs.showmelove() in the DevTools console (this browser only; docs.hide() turns it off).
+    // - In the WL's own copy (the private repository, with docs/ next to students/): always on,
+    //   and the WL's pages in docs/ are listed too. The public site has no docs/, so they never show there.
+    var WL_KEY = "tumo-jslab-docs-wl";
+    var PLAN = [
+      ["docs/plan.md", "Índice do WL"],
+      ["docs/session-1.md", "Plano da sessão 1"],
+      ["docs/session-2.md", "Plano da sessão 2"],
+      ["docs/session-3.md", "Plano da sessão 3"],
+      ["docs/logic-by-topic.md", "Lógica por tema"],
+      ["docs/recipes.md", "Receitas"],
+      ["docs/reorganization.md", "Reorganização (3 repositórios)"]
+    ];
+    var wl = false;
+    var hasPlans = false;   // true when docs/ is reachable (the WL's own copy)
+    try { wl = localStorage.getItem(WL_KEY) === "1"; } catch (e) {}
+
+    var params = new URLSearchParams(location.search);
+    var doc = params.get("doc");
+    // Only the students' markdown files (students/ and its subfolders) can be opened,
+    // plus the WL's pages (docs/, docs/archive/...) when they exist.
+    var DOC_PATH = /^students\/([\w-]+\/)?[\w.-]+\.md$/;
+    var PLAN_PATH = /^docs\/([\w-]+\/){0,2}[\w.-]+\.md$/;
+    function allowed(path) {
+      if (!path || path.indexOf("..") !== -1) return false;
+      return DOC_PATH.test(path) || (hasPlans && PLAN_PATH.test(path));
+    }
+    var valid = allowed(doc);
+
+    function sessionOf(path) {
+      var m = /^students\/session-(\d+)\//.exec(path || "");
+      return m ? Number(m[1]) : 0;
+    }
+
+    var nav = document.getElementById("nav");
+    var side = document.getElementById("side");
+    var page = document.getElementById("page");
+
+    function link(href, text, cls) {
+      var a = document.createElement("a");
+      a.href = href;
+      a.textContent = text;
+      if (cls) a.className = cls;
+      return a;
+    }
+
+    var title = document.createElement("strong");
+    title.innerHTML = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 12" width="45" height="30" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 11" width="24" height="22" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M6 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM6 9h1v1h-1z"/></svg><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="24" height="24" fill="currentColor" shape-rendering="crispEdges"><path d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg>';
+    title.title = "JavaScript: do Zero ao Jogo";
+    nav.appendChild(title);
+    var menuButton = document.createElement("button");
+    menuButton.id = "menuButton";
+    menuButton.textContent = "☰ Documentos";
+    menuButton.onclick = function () { side.classList.toggle("open"); };
+    nav.appendChild(menuButton);
+    var editorLink = link("../editor/index.html", "", "editor");
+    editorLink.setAttribute("aria-label", "Editor");
+    editorLink.title = "Editor";
+    editorLink.innerHTML = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 5" width="22" height="10" fill="currentColor" shape-rendering="crispEdges"><path d="M2 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM8 4h1v1h-1z"/></svg><span class="label">Editor</span>';
+    nav.appendChild(editorLink);
+
+    // Under "Guia": a link to each section (## title) of that guide, read from the guide itself.
+    var guideCache = {};
+    function guideSections(path) {
+      var box = document.createElement("div");
+      box.className = "sections";
+      var titles = guideCache[path] || (guideCache[path] = fetch(urlOf(path))
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (text) {
+          var found = [], code = false;
+          text.split("\n").forEach(function (line) {
+            if (/^```/.test(line)) code = !code;
+            var m = !code && /^## (.+?)\s*$/.exec(line);
+            if (m) found.push(m[1]);
+          });
+          return found;
+        })
+        .catch(function () { return []; }));
+      titles.then(function (list) {
+        list.forEach(function (t) {
+          box.appendChild(link("?doc=" + path + "#" + slug(t), t, "sub2"));
+        });
+      });
+      return box;
+    }
+
+    // ---- Search: every page the student can open, cut into sections (one per title) ----
+    function searchablePages() {
+      var pages = ["students/game.md"];
+      for (var n = 1; n <= openSessions; n++) {
+        SESSION_PAGES.forEach(function (pg) { pages.push("students/session-" + n + "/" + pg[0]); });
+      }
+      if (wl || openSessions > 0) REFERENCE.forEach(function (r) { pages.push(r[0]); });
+      if (hasPlans) PLAN.forEach(function (pl) { pages.push(pl[0]); });
+      return pages;
+    }
+    // Plain text from markdown: no code fences, HTML tags, link addresses, ` * | or list marks.
+    function plainText(md) {
+      return md.replace(/^```.*$/gm, "").replace(/<[^>]+>/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/[`*|]/g, " ").replace(/^\s*[-#>]+\s*/gm, "").replace(/\s+/g, " ").trim();
+    }
+    // Small letters and no accents, so "funcao" finds "Função".
+    function fold(text) { return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+    var searchIndex = null;
+    function buildIndex() {
+      if (searchIndex) return searchIndex;
+      searchIndex = Promise.all(searchablePages().map(function (path) {
+        return fetch(urlOf(path)).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
+          .then(function (md) {
+            var sections = [], current = { title: "", anchor: "", lines: [] }, pageTitle = path, code = false;
+            md.split("\n").forEach(function (line) {
+              if (/^```/.test(line)) code = !code;
+              var h = !code && /^(#{1,4})\s+(.*)$/.exec(line);
+              if (h) {
+                if (h[1].length === 1) { pageTitle = plainText(h[2]); return; }
+                sections.push(current);
+                current = { title: plainText(h[2]), anchor: slug(h[2]), lines: [] };
+              } else if (!/<!--\s*include:/.test(line)) {
+                current.lines.push(line);
+              }
+            });
+            sections.push(current);
+            return sections.map(function (sec) {
+              var text = plainText(sec.lines.join("\n"));
+              return { path: path, page: pageTitle, title: sec.title, anchor: sec.anchor, text: text, foldTitle: fold(sec.title), foldText: fold(text) };
+            }).filter(function (sec) { return sec.title || sec.text; });
+          });
+      })).then(function (lists) { return [].concat.apply([], lists); });
+      return searchIndex;
+    }
+    function snippet(text, word) {
+      var i = fold(text).indexOf(word);
+      var start = Math.max(0, i - 30), end = Math.min(text.length, i + word.length + 50);
+      var box = document.createElement("span");
+      box.className = "snippet";
+      box.appendChild(document.createTextNode((start > 0 ? "…" : "") + text.slice(start, i)));
+      var mark = document.createElement("mark");
+      mark.textContent = text.slice(i, i + word.length);
+      box.appendChild(mark);
+      box.appendChild(document.createTextNode(text.slice(i + word.length, end) + (end < text.length ? "…" : "")));
+      return box;
+    }
+    function searchBox() {
+      var input = document.createElement("input");
+      input.type = "search";
+      input.className = "search";
+      input.placeholder = "Procurar…";
+      input.setAttribute("aria-label", "Procurar na documentação");
+      var results = document.createElement("div");
+      results.className = "results";
+      var run = function () {
+        var words = fold(input.value).split(/\s+/).filter(Boolean);
+        side.classList.toggle("searching", words.length > 0);
+        if (!words.length) return;
+        buildIndex().then(function (all) {
+          var found = all.map(function (sec) {
+            var hay = sec.foldTitle + " " + sec.foldText;
+            if (!words.every(function (w) { return hay.indexOf(w) !== -1; })) return null;
+            var score = words.filter(function (w) { return sec.foldTitle.indexOf(w) !== -1; }).length * 10 - sec.text.length / 10000;
+            return { sec: sec, score: score };
+          }).filter(Boolean).sort(function (a, b) { return b.score - a.score; }).slice(0, 25);
+          results.textContent = "";
+          if (!found.length) {
+            var none = document.createElement("div");
+            none.className = "none";
+            none.textContent = "Nada encontrado.";
+            results.appendChild(none);
+            return;
+          }
+          found.forEach(function (f) {
+            var sec = f.sec;
+            var a = link("?doc=" + sec.path + (sec.anchor ? "#" + sec.anchor : ""), "", "");
+            var where = document.createElement("span");
+            where.className = "where";
+            where.textContent = sec.page;
+            a.appendChild(where);
+            a.appendChild(document.createTextNode(sec.title || sec.page));
+            var w = words.filter(function (x) { return sec.foldText.indexOf(x) !== -1; })[0];
+            if (w) a.appendChild(snippet(sec.text, w));
+            results.appendChild(a);
+          });
+        });
+      };
+      input.addEventListener("input", run);
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { input.value = ""; run(); }
+        if (e.key === "Enter") { var first = results.querySelector("a"); if (first) location.href = first.href; }
+      });
+      var box = document.createDocumentFragment();
+      box.appendChild(input);
+      box.appendChild(results);
+      return box;
+    }
+
+    // Side panel: the start page and the open sessions (each with its pages).
+    // The reference is listed once a session is open (openSessions > 0), and while one of its pages is open.
+    function buildSide() {
+      side.textContent = "";
+      side.classList.remove("searching");
+      side.appendChild(searchBox());
+      side.appendChild(link("?doc=students/game.md", "JavaScript: do Zero ao Jogo", doc === "students/game.md" ? "current" : ""));
+      for (var n = 1; n <= openSessions; n++) {
+        var first = "students/session-" + n + "/session.md";
+        side.appendChild(link("?doc=" + first, "Sessão " + n, doc === first ? "current" : ""));
+        if (sessionOf(doc) === n) {
+          SESSION_PAGES.slice(1).forEach(function (pg) {
+            var path = "students/session-" + n + "/" + pg[0];
+            side.appendChild(link("?doc=" + path, pg[1], "sub" + (doc === path ? " current" : "")));
+            if (pg[0] === "guide.md") side.appendChild(guideSections(path));
+          });
+        }
+      }
+      if (wl || openSessions > 0 || /^students\/reference\//.test(doc || "")) {
+        REFERENCE.forEach(function (r, i) {
+          side.appendChild(link("?doc=" + r[0], r[1], (i ? "sub" : "") + (doc === r[0] ? " current" : "")));
+        });
+      }
+      if (hasPlans) {
+        var sep = document.createElement("div");
+        sep.className = "sep";
+        side.appendChild(sep);
+        var label = document.createElement("span");
+        label.className = "group";
+        label.textContent = "WL";
+        side.appendChild(label);
+        PLAN.forEach(function (pl, i) {
+          side.appendChild(link("?doc=" + pl[0], pl[1], (i ? "sub" : "") + (doc === pl[0] ? " current" : "")));
+        });
+      }
+    }
+
+    // <!-- include: ../reference/game.md#score -->                  the whole section (without its title)
+    // <!-- include: ../reference/objects.md#objetos | rows: move, x -->   only those rows
+    var INCLUDE = /<!--\s*include:\s*([\w.\/-]+)#([^\s|]+)\s*(?:\|\s*rows:\s*([^>]*?))?\s*-->/g;
+
+    // The text under a title, up to the next title of the same level or higher.
+    // If several titles match, the highest one below the page title wins: in draw.md, "## Funções" (of Draw)
+    // and not "### Funções" (of the objects). The page title ("# Game") is used only when nothing else matches.
+    function sectionOf(md, anchor) {
+      var lines = md.split("\n"), start = -1, level = 0, out = [];
+      lines.forEach(function (line, i) {
+        var h = /^(#{1,6})\s+(.*)$/.exec(line);
+        if (!h || slug(h[2]) !== anchor) return;
+        var l = h[1].length;
+        if (start === -1 || (level === 1 && l > 1) || (l > 1 && l < level)) { start = i; level = l; }
+      });
+      if (start === -1) return null;
+      for (var i = start + 1; i < lines.length; i++) {
+        var h = /^(#{1,6})\s/.exec(lines[i]);
+        if (h && h[1].length <= level) break;
+        out.push(lines[i]);
+      }
+      return out.join("\n").replace(/<div class="next">[\s\S]*?<\/div>/g, "").trim();   // without the buttons at the end of a page
+    }
+
+    // The names in a bit of text: "`move(dx, dy)`" -> move, "`x`, `y`" -> x, y.
+    function rowNames(cell) {
+      var names = [], m, re = /`([^`]+)`/g;
+      while ((m = re.exec(cell))) names.push(m[1].replace(/\(.*$/, "").split(".").pop().trim());
+      return names;
+    }
+
+    // A table with only the wanted names, in the order of the file. The names can be in:
+    //   a table row          | `x`, `y` | Posição |
+    //   a list item          - `x`, `y`: Posição
+    //   a title of their own ### `move(xSpeed, ySpeed)`   (the description is the first line of text below it)
+    // What is inside <div class="note"> (the side panel) is left out.
+    function onlyRows(md, wanted) {
+      var lines = md.split("\n"), rows = [];
+      function add(name, text) {
+        if (rowNames(name).some(function (n) { return wanted.indexOf(n) >= 0; })) rows.push("| " + name + " | " + text + " |");
+      }
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i], m;
+        if (/^<div class="note">/.test(line)) {   // the side panel's text is not part of the table
+          while (i < lines.length && !/^<\/div>/.test(lines[i])) i++;
+          continue;
+        }
+        if (/^\|/.test(line)) {
+          if (/^\|[\s|:-]+\|\s*$/.test(line) || (lines[i + 1] && /^\|[\s|:-]+\|\s*$/.test(lines[i + 1]))) continue;   // header and its line
+          var cells = line.split("|");
+          add(cells[1].trim(), cells.slice(2, -1).join("|").trim());
+        } else if ((m = /^\s*[-*]\s+((?:`[^`]+`\s*,?\s*)+):\s*(.+)$/.exec(line))) {
+          add(m[1].trim(), m[2].trim());
+        } else if ((m = /^#{2,6}\s+(.*`.*)$/.exec(line))) {
+          for (var j = i + 1; j < lines.length; j++) {
+            var t = lines[j].trim();
+            if (!t || t.charAt(0) === "<") continue;
+            if (t.charAt(0) !== "#" && t.slice(0, 3) !== "```") add(m[1].trim(), t);
+            break;
+          }
+        }
+      }
+      return rows.length ? "| Nome | O que faz |\n|---|---|\n" + rows.join("\n") : "";
+    }
+
+    // Links and pictures in an included part point to its own file: make them absolute.
+    function absoluteLinks(md, fileUrl) {
+      return md.replace(/(!?\[[^\]]*\]\()([^)\s]+)(\))/g, function (all, open, href, close) {
+        if (/^[a-z]+:/i.test(href) || href.charAt(0) === "?") return all;
+        return open + new URL(href, fileUrl).href + close;
+      });
+    }
+
+    // Replaces every <!-- include: ... --> (also inside included parts, up to 3 levels).
+    function resolveIncludes(text, path, depth) {
+      depth = depth || 0;
+      if (depth > 3) return Promise.resolve(text);
+      var jobs = [];
+      // Include comments inside ``` code blocks are examples: leave them alone.
+      var outside = text.split(/```[\s\S]*?```/).join("\n");
+      outside.replace(INCLUDE, function (all, file, anchor, rows) {
+        var target = new URL(file, urlOf(path)).href;
+        var targetPath = relOf(target) || file;
+        jobs.push(fetch(target).then(function (r) { return r.ok ? r.text() : ""; }).then(function (md) {
+          var part = sectionOf(md, anchor);
+          if (part === null) return { all: all, md: "*(parte em falta: " + file + "#" + anchor + ")*" };
+          if (rows) part = onlyRows(part, rows.split(",").map(function (s) { return s.trim(); }));
+          return resolveIncludes(part, targetPath, depth + 1).then(function (inner) {
+            return { all: all, md: path === targetPath ? inner : absoluteLinks(inner, target) };
+          });
+        }));
+        return all;
+      });
+      return Promise.all(jobs).then(function (parts) {
+        var pieces = text.split(/(```[\s\S]*?```)/);
+        parts.forEach(function (p) {
+          for (var i = 0; i < pieces.length; i += 2) {
+            if (pieces[i].indexOf(p.all) >= 0) { pieces[i] = pieces[i].replace(p.all, function () { return p.md; }); break; }
+          }
+        });
+        return pieces.join("");
+      });
+    }
+
+    var KEYWORDS = ("const let var function return if else for while do break continue switch case default " +
+                    "true false null undefined new this of in typeof").split(" ");
+    var OBJECTS = ["Game", "Draw", "Keyboard", "Math", "console"];
+    // 1 comment, 2 string, 3 number, 4-6 ".name" (dot, spaces, name), 7 name
+    var TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|(\.)(\s*)([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)/g;
+
+    function escapeHtml(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    // Colours JavaScript code: variables, objects, properties and functions each get their own colour.
+    function highlight(code) {
+      var out = "", last = 0, m;
+      TOKEN.lastIndex = 0;
+      while ((m = TOKEN.exec(code))) {
+        var cls, text = m[0], prefix = "";
+        var after = code.slice(TOKEN.lastIndex).match(/^\s*\(/);
+        if (m[1]) cls = "c";
+        else if (m[2]) cls = "s";
+        else if (m[3]) cls = "n";
+        else if (m[4]) { prefix = m[4] + m[5]; text = m[6]; cls = after ? "f" : "p"; }
+        else if (KEYWORDS.indexOf(text) >= 0) cls = "k";
+        else if (OBJECTS.indexOf(text) >= 0) cls = "o";
+        else cls = after ? "f" : "v";
+        out += escapeHtml(code.slice(last, m.index)) + escapeHtml(prefix) + '<span class="' + cls + '">' + escapeHtml(text) + "</span>";
+        last = m.index + m[0].length;
+      }
+      return out + escapeHtml(code.slice(last));
+    }
+
+    function slug(text) {
+      return text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
+    }
+
+    // Links and pictures inside a document are written relative to that file: fix them for this page.
+    // GitHub alerts (> [!IMPORTANT] ...): a coloured box with its title, as on GitHub.
+    var ALERTS = { note: "Nota", tip: "Dica", important: "Importante", warning: "Atenção", caution: "Cuidado" };
+    function renderAlerts(box) {
+      box.querySelectorAll("blockquote").forEach(function (bq) {
+        var p = bq.firstElementChild;
+        if (!p || p.tagName !== "P") return;
+        var m = /^\s*\[!(note|tip|important|warning|caution)\]\s*/i.exec(p.innerHTML);
+        if (!m) return;
+        var type = m[1].toLowerCase();
+        p.innerHTML = p.innerHTML.slice(m[0].length);
+        if (!p.innerHTML.trim()) p.remove();
+        bq.classList.add("alert", "alert-" + type);
+        var title = document.createElement("p");
+        title.className = "alert-title";
+        title.textContent = ALERTS[type];
+        bq.insertBefore(title, bq.firstChild);
+      });
+    }
+
+    function fixLinks(box) {
+      renderAlerts(box);
+      var base = urlOf(doc);
+      box.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(function (h) { h.id = slug(h.textContent); });
+      box.querySelectorAll("li > input[type=checkbox], li > p:first-child > input[type=checkbox]").forEach(function (c) {
+        var li = c.closest("li");
+        if (li.parentElement) li.parentElement.classList.add("tasks");
+      });
+      box.querySelectorAll("pre code.language-js, pre code.language-javascript").forEach(function (c) {
+        c.innerHTML = highlight(c.textContent);
+      });
+      box.querySelectorAll("img").forEach(function (img) {
+        img.src = new URL(img.getAttribute("src"), base).href;
+      });
+      box.querySelectorAll("a[href]").forEach(function (a) {
+        var href = a.getAttribute("href");
+        if (href.charAt(0) === "#") return;
+        var url = new URL(href, base);
+        var rel = relOf(url.href);
+        var md = rel && rel.split("#")[0].split("?")[0];
+        if (md && allowed(md)) {
+          a.href = "?doc=" + md + url.hash;       // another document: open it in this page
+        } else {
+          a.href = url.href;
+          if (!rel) { a.target = "_blank"; a.rel = "noopener"; }   // outside this site
+        }
+      });
+    }
+
+    // ```mermaid blocks become diagrams. Without the CDN script, the code stays as text.
+    function renderMermaid() {
+      if (!window.mermaid) return;
+      var blocks = page.querySelectorAll("pre code.language-mermaid");
+      if (!blocks.length) return;
+      blocks.forEach(function (c) {
+        var div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = c.textContent;
+        c.parentElement.replaceWith(div);
+      });
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
+      mermaid.run({ querySelector: "#page .mermaid" }).catch(function (e) { console.error(e); });
+    }
+
+    // Side panel: each .pair (code + .note) puts its note in #hint while the mouse is over it, followed by the
+    // words it uses: <div class="pair" data-terms="variavel funcao"> ... </div>, defined in the page as
+    // <div class="term" data-term="variavel"> ... </div> (inside <div class="glossary">).
+    function setupHint() {
+      var layout = document.getElementById("layout");
+      var hint = document.getElementById("hint");
+      var pairs = Array.prototype.filter.call(page.querySelectorAll(".pair, .step"), function (p) { return p.querySelector(".note"); });
+      var terms = {};
+      page.querySelectorAll(".term").forEach(function (t) { terms[t.getAttribute("data-term")] = t; });
+      layout.classList.toggle("has-hint", pairs.length > 0);
+      function termsHtml(names, title) {
+        var html = "";
+        names.forEach(function (n) { if (terms[n]) html += '<div class="term">' + terms[n].innerHTML + "</div>"; });
+        return html ? '<h4 class="words">' + title + "</h4>" + html : "";
+      }
+      // The panel shows the note of a pair, its title (data-title, or the heading above it) and its words.
+      function showPair(pair, mark) {
+        var note = pair.querySelector(".note");
+        if (!note) return;
+        var title = pair.getAttribute("data-title") || "";
+        var h = pair;
+        var titleHtml = "";
+        while (!title && !titleHtml && (h = h.previousElementSibling)) { if (/^H[1-4]$/.test(h.tagName)) titleHtml = h.innerHTML; }
+        pairs.forEach(function (p) { p.classList.toggle("active", mark && p === pair); });
+        var names = (pair.getAttribute("data-terms") || "").split(/\s+/).filter(Boolean);
+        hint.innerHTML = (title || titleHtml ? "<h4>" + titleHtml + "</h4>" : "") + '<div class="note">' + note.innerHTML + "</div>" + termsHtml(names, "O que é?");
+        if (title) {
+          // A name from the code (data-title="image", "x, y", "luck()") shows as code, keeping its small letters.
+          var h4 = hint.firstChild;
+          if (/^[a-z]/.test(title)) { h4.innerHTML = "<code></code>"; h4 = h4.firstChild; }
+          h4.textContent = title;
+        }
+      }
+      // With nothing under the mouse: the pair marked data-default, or else all the words.
+      function reset() {
+        var first = pairs.filter(function (p) { return p.hasAttribute("data-default"); })[0];
+        if (first) { showPair(first, false); return; }
+        pairs.forEach(function (p) { p.classList.remove("active"); });
+        hint.innerHTML = termsHtml(Object.keys(terms), "Palavras importantes");
+      }
+      reset();
+      pairs.forEach(function (pair) {
+        pair.addEventListener("mouseenter", function () { showPair(pair, true); });
+        var title = pair.previousElementSibling;   // the title just above also updates the panel
+        if (title && /^H[2-4]$/.test(title.tagName)) title.addEventListener("mouseenter", function () { showPair(pair, true); });
+      });
+    }
+
+    function show(text) {
+      page.innerHTML = marked.parse(text, { gfm: true });
+      page.classList.toggle("reference", /^students\/reference\//.test(doc));
+      fixLinks(page);
+      setupHint();
+      renderMermaid();
+      document.title = "JS:documentação";
+      if (location.hash) {
+        var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (target) target.scrollIntoView();
+      }
+    }
+
+    function load() {
+      if (!doc) doc = "students/game.md";
+      if (wl) openSessions = ALL_SESSIONS;
+      valid = allowed(doc);
+      buildSide();
+      if (!valid) { page.textContent = "Documento não encontrado."; return; }
+      if (sessionOf(doc) > openSessions) { page.textContent = "Esta sessão ainda não está disponível."; return; }
+      fetch(urlOf(doc))
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (text) { return resolveIncludes(text, doc); })
+        .then(show)
+        .catch(function () {
+          page.textContent = "Não foi possível abrir este documento. Se abriste o ficheiro diretamente do disco, usa o endereço do site.";
+        });
+    }
+
+    window.docs = {
+      showmelove: function () {
+        try { localStorage.setItem(WL_KEY, "1"); } catch (e) {}
+        wl = true;
+        load();
+        console.log("%c♥ Toda a documentação está visível neste browser: sessões e referência. docs.hide() volta ao normal.", "color:#ffd60a;font-weight:bold");
+      },
+      hide: function () {
+        try { localStorage.removeItem(WL_KEY); } catch (e) {}
+        location.reload();
+      }
+    };
+
+    // docs/ only exists in the WL's own copy: there, the WL's pages are listed and everything is open.
+    var plansCheck = fetch(urlOf("docs/plan.md"), { method: "HEAD", cache: "no-store" })
+      .then(function (r) { if (r.ok) { hasPlans = true; wl = true; } })
+      .catch(function () {});
+
+    var configCheck = fetch(siteRoot + "students/config.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (cfg) { if (Number(cfg.openSessions) >= 0) openSessions = Number(cfg.openSessions); })
+      .catch(function () {});
+
+    Promise.all([plansCheck, configCheck]).then(load);
+  </script>
+</body>
+</html>
