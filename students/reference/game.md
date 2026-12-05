@@ -7,7 +7,6 @@ O jogo em si. Cria-o primeiro, cria as tuas coisas, diz o que acontece e começa
 - [Variáveis](#variáveis)
 - [Funções](#funções)
 - [Objetos](#objetos): [score](#score), [lives](#lives), [delay](#delay)
-- [Um jogo inteiro](#um-jogo-inteiro)
 
 ```js
 Game = {
@@ -30,7 +29,7 @@ Game = {
 }
 ```
 
-Os pontos, as vidas e as esperas são [objetos](#objetos) dentro de `Game`: [score](#score), [lives](#lives) e [delay](#delay). No fim há [um jogo inteiro](#um-jogo-inteiro), para veres como tudo se junta.
+Os pontos, as vidas e as esperas são [objetos](#objetos) dentro de `Game`: [score](#score), [lives](#lives) e [delay](#delay).
 
 ## Variáveis
 
@@ -43,14 +42,14 @@ Escreve `Game.` e o nome da variável: `Game.width`.
 <div class="note">
 
 ```js
-if (player.x > Game.width - player.width) {
-  player.x = Game.width - player.width;
+if (ship.x > Game.width - ship.width) {
+  ship.x = Game.width - ship.width;
 }
 ```
 
 A largura do ecrã, em pixels. A borda da **direita** do ecrã é `Game.width`; a da esquerda é `0`.
 
-O exemplo impede o player de sair pela direita: o lado esquerdo dele nunca passa de `Game.width - player.width`.
+O exemplo impede o barco de sair pela direita: o lado esquerdo dele nunca passa de `Game.width - ship.width`.
 
 Para escolher o tamanho do ecrã, usa as opções do [`createGame`](#creategameopções).
 
@@ -65,14 +64,14 @@ Para escolher o tamanho do ecrã, usa as opções do [`createGame`](#creategameo
 <div class="note">
 
 ```js
-if (player.y > Game.height - player.height) {
-  player.y = Game.height - player.height;
+if (ship.y > Game.height - ship.height) {
+  ship.y = Game.height - ship.height;
 }
 ```
 
 A altura do ecrã, em pixels. A borda de **baixo** do ecrã é `Game.height`; a de cima é `0`.
 
-O exemplo impede o player de sair por baixo.
+O exemplo impede o barco de sair por baixo.
 
 </div>
 
@@ -156,7 +155,7 @@ Game.stopGame();
 Tudo pára: o `run()`, as teclas, as velocidades e as esperas. Usa-a num final, com uma mensagem:
 
 ```js
-if (player.isTouching(enemy)) {
+if (ship.isTouching(iceberg)) {
   Game.stopGame();
   showMessage("GAME OVER\nCarrega em Enter");
 }
@@ -261,8 +260,8 @@ let run = function () {
 `true` se `a` e `b` estão a menos de `distância` pixels um do outro, de centro a centro (por omissão 80).
 
 ```js
-if (Game.isObjectNear(enemy, player, 100)) {
-  enemy.setColor("red");
+if (Game.isObjectNear(iceberg, ship, 100)) {
+  iceberg.setColor("red");
 }
 ```
 
@@ -273,11 +272,11 @@ Dá `true` ou `false`, por isso usa-se dentro de um **`if`**.
 - `a`, `b`: os dois objetos
 - `distância`: em pixels, de centro a centro. Se não deres nenhuma, é 80
 
-Mudar uma moeda de sítio enquanto estiver perto do player:
+Mudar uma estrela de sítio enquanto estiver perto do barco:
 
 ```js
-while (Game.isObjectNear(coin, player, 80)) {
-  coin.getNewPosition();
+while (Game.isObjectNear(star, ship, 80)) {
+  star.getNewPosition();
 }
 ```
 
@@ -289,20 +288,20 @@ while (Game.isObjectNear(coin, player, 80)) {
 
 <div class="step">
 
-Uma lista com todos os objetos do jogo. Com um nome, só os que têm esse `name`: `Game.getObjects("coin")`.
+Uma lista com todos os objetos do jogo. Com um nome, só os que têm esse `name`: `Game.getObjects("star")`.
 
 ```js
-let coins = Game.getObjects("coin");
+let stars = Game.getObjects("star");
 ```
 
 <div class="note">
 
 - `nome`: o `name` que deste ao criar as coisas, com aspas. Sem nome, dá todos os objetos
 
-A lista tem um tamanho, `coins.length`. Quando já não há moedas:
+A lista tem um tamanho, `stars.length`. Quando já não há estrelas:
 
 ```js
-if (Game.getObjects("coin").length === 0) {
+if (Game.getObjects("star").length === 0) {
   showMessage("YOU WIN!");
 }
 ```
@@ -524,41 +523,6 @@ Se a espera já correu, não faz nada.
 </div>
 
 </div>
-
-## Um jogo inteiro
-
-```js
-Game.createGame();
-Game.createBackground("stars");      // fora de start(): o fundo fica depois de Game.clear()
-
-let start = function () {
-  player = Draw.square({ position: "center", color: "blue" });
-  Game.score.set(0);
-  hideMessage();
-};
-
-let touchEnemy = function () {
-  if (player.isTouching(enemy)) {
-    Game.stopGame();
-    showMessage("GAME OVER\nCarrega em Enter");
-  }
-};
-
-let run = function () {
-  touchEnemy();
-};
-
-let restart = function () {
-  Game.clear();
-  Game.startGame(start);
-};
-
-Keyboard.onDown({ enter: restart });
-Game.startGame(start);
-Game.onUpdate(run);
-```
-
-A mensagem grande (`showMessage`) está em [Mais funções](documentation.md#mais-funções), e o `loop` em [JavaScript](documentation.md#javascript).
 
 <div class="next">
 

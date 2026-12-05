@@ -105,6 +105,8 @@ Depois preenche as [teclas](guide.md#teclas): cada seta chama `player.move`, na 
 
 Muda o valor de `speed`. O que acontece?
 
+**Na documentação:** [funções](../reference/documentation.md#javascript) · [`x` e `y` dos objetos](../reference/objects.md#variáveis) · [`Keyboard.onHold`](../reference/keyboard.md#onhold-tecla-função-)
+
 <div class="note">
 
 Escreve a função em `start()`, logo a seguir a criares o player.
@@ -130,6 +132,8 @@ player.move(x, y)
 Cria uma [moeda](guide.md#desenhar): um círculo amarelo num sítio qualquer do ecrã.
 
 A moeda é um **objeto** do jogo, como o player. Cria-se com uma função do `Draw`, o `Draw.circle()`, e quando a crias passas-lhe algumas **propriedades** entre `{ }`: o tamanho, a cor, a posição... Guarda-a numa variável `coin`, ao lado de `player`, para depois lhe poderes mexer.
+
+**Na documentação:** [`Draw.circle`](../reference/draw.md#circleopções) · [as opções do `Draw`](../reference/draw.md#opções) · [objetos](../reference/objects.md)
 
 <div class="note">
 
@@ -171,6 +175,8 @@ Um [**`if`**](guide.md#se) (**se**) faz sempre uma **pergunta de sim ou não**. 
 > O player está a tocar na moeda? **Sim** → soma um ponto. **Não** → não faz nada.
 
 Cria uma função `catchCoin()`: [**se**](guide.md#se) o player tocar na moeda, soma 1 [ponto](guide.md#pontos) e muda a moeda de sítio. Chama-a dentro do `run()` ([uma função para cada regra](guide.md#uma-função-para-cada-regra)).
+
+**Na documentação:** [`if`](../reference/documentation.md#javascript) · [`isTouching`](../reference/objects.md#istouchingenemy) · [`Game.score.add`](../reference/game.md#addn) · [`getNewPosition`](../reference/objects.md#getnewposition)
 
 <div class="note">
 

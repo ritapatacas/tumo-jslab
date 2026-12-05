@@ -236,6 +236,8 @@ Metade das vezes dá `true`, metade `false`. Bom para escolher entre duas coisas
 
 </div>
 
+<div class="step topic group" data-title="Game, Draw, Objetos e Keyboard">
+
 ## Game
 
 **O jogo em si**: o ecrã, começar e parar, as regras que correm 60 vezes por segundo, os pontos e as vidas.
@@ -273,6 +275,45 @@ Em [Keyboard](keyboard.md) encontras:
 
 - as três formas de reagir a uma tecla, e como saber se está carregada agora
 - os [nomes das teclas](keyboard.md#nomes-das-teclas)
+
+<div class="note">
+
+**`Game`**: o jogo em si. Cria o ecrã, começa e pára o jogo, corre as regras 60 vezes por segundo, e guarda os pontos e as vidas.
+
+```js
+Game.createGame();
+Game.startGame(start);
+Game.onUpdate(run);
+Game.score.add(1);
+```
+
+**`Draw`**: tudo o que aparece no ecrã. Cada função cria uma forma e devolve-a como um objeto.
+
+```js
+Draw.square({ color: "blue" });
+Draw.circle({ position: "random" });
+Draw.text("Olá!", { color: "white" });
+```
+
+**Objetos**: o que crias com `Draw`. Lês e mudas as suas variáveis, e chamas as suas funções, com um ponto.
+
+```js
+ship.x = 100;
+ship.color = "red";
+ship.isTouching(iceberg)
+```
+
+**`Keyboard`**: as teclas. Reage quando carregas, seguras ou largas uma tecla.
+
+```js
+Keyboard.onHold({ left: goLeft });
+Keyboard.onDown({ enter: restart });
+Keyboard.isPressed("space")
+```
+
+</div>
+
+</div>
 
 ## Mais funções
 

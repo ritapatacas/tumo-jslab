@@ -28,8 +28,14 @@
     #layout { display: flex; align-items: flex-start; }
     #side { position: sticky; top: 52px; flex: none; width: 290px; height: calc(100vh - 52px); overflow-y: auto; padding: 12px 8px 40px 20px; background: var(--panel); border-right: 1px solid #333; }
     #side a { display: block; padding: 4px 10px; margin-right: 6px; border-radius: 6px; color: var(--white); text-decoration: none; opacity: 0.85; font-family: "IBM Plex Mono", "Silkscreen", ui-monospace, Menlo, Consolas, monospace; font-size: 1.05rem; }
-    #side a.sub2 { margin-left: 52px; padding: 1px 10px 1px 12px; border-left: 2px solid #333; border-radius: 0 6px 6px 0; font-size: 0.85rem; opacity: 0.7; }
-    #side .sections.top a.sub2 { margin-left: 26px; }
+    /* The sections of a document (## titles): smaller, with a dotted line, and indented differently from the documents
+       (a document's sections start right under its title, more to the left than the documents under it). */
+    /* More space before each main item (JavaScript: do Zero ao Jogo, Sessão 1, Documentação...), except the first. */
+    #side > a:not(.sub) { margin-top: 18px; }
+    #side > .results + a { margin-top: 0; }
+    #side .sections { margin: 2px 6px 6px 28px; border-left: 1px dashed #4a4a4a; }   /* under the title of its document */
+    #side .sections.top { margin-left: 10px; }
+    #side a.sub2 { margin: 0; padding: 1px 10px 1px 12px; border-radius: 0 6px 6px 0; font-size: 0.8rem; opacity: 0.6; }
     #side a.sub { margin-left: 26px; padding-left: 12px; border-left: 2px solid #333; border-radius: 0 6px 6px 0; font-size: 1rem; }
     #side a:hover { opacity: 1; background: #262626; }
     #side a.current { opacity: 1; color: var(--yellow); background: #2c2c2c; font-weight: 700; }
@@ -66,6 +72,9 @@
     /* A short list whose items show their text in the side panel: <div class="step topic" data-title="..."> - item ... </div> */
     .step.topic { margin: 0 0 0 1.4em; padding: 7px 0 7px 1em; }
     .step.topic ul { margin: 0; }
+    /* A step that holds whole sections (<div class="step topic group">): no line on the left, the titles stay in place. */
+    .step.topic.group { margin: 0; padding: 0; border-left: 0; }
+    #hint .note p > strong:first-child { color: var(--yellow); }
     /* Wide screens: the notes move to a fixed panel on the right, which shows the note of the code under the mouse. */
     #hint { display: none; position: sticky; top: 52px; flex: none; width: 360px; height: calc(100vh - 52px); overflow-y: auto; padding: 24px 20px; background: var(--panel); border-left: 1px solid #333; }
     #hint h4 { margin: 0 0 12px; color: var(--yellow); font-size: 1.6rem; }
@@ -456,7 +465,9 @@
         var path = /^\?doc=([^#]+)$/.exec(a.getAttribute("href") || "");
         if (path && path[1] === doc && !/\/guide\.md$/.test(doc)) side.appendChild(guideSections(doc, !a.classList.contains("sub")));
       }
-      add(link("?doc=students/game.md", "JavaScript: do Zero ao Jogo", doc === "students/game.md" ? "current" : ""));
+      var home = link("?doc=students/game.md", "", doc === "students/game.md" ? "current" : "");
+      home.innerHTML = "JavaScript:<br>do Zero ao Jogo";
+      add(home);
       add(link("?doc=students/starter-code.md", "O código de início", "sub" + (doc === "students/starter-code.md" ? " current" : "")));
       for (var n = 1; n <= openSessions; n++) {
         var first = "students/session-" + n + "/session.md";
